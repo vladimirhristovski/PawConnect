@@ -556,6 +556,63 @@ class BusinessControllerTest {
     }
 
     @Test
+    fun `list my businesses returns only the current user's businesses`() {
+        val mineToo = createBusiness(ownerToken, name = "My Second Business")
+
+        val otherUsername = "othermine_${System.currentTimeMillis()}"
+        Given {
+            body(
+                """
+                {
+                    "username": "$otherUsername",
+                    "email": "$otherUsername@test.com",
+                    "password": "Password1!",
+                    "firstName": "Other",
+                    "lastName": "Owner",
+                    "businessOwner": true
+                }
+                """.trimIndent(),
+            )
+            contentType(ContentType.JSON)
+        } When {
+            post("/api/auth/register")
+        } Then {
+            statusCode(201)
+        }
+        val otherToken = Given {
+            body("""{"username":"$otherUsername","password":"Password1!"}""")
+            contentType(ContentType.JSON)
+        } When {
+            post("/api/auth/login")
+        } Then {
+            statusCode(200)
+        } Extract {
+            jsonPath().getString("accessToken")
+        }
+        val notMine = createBusiness(otherToken, name = "Someone Else Business")
+
+        Given {
+            header("Authorization", "Bearer $ownerToken")
+            queryParam("size", 20)
+        } When {
+            get("/api/businesses/mine")
+        } Then {
+            statusCode(200)
+            body("content*.id", hasItems(businessId.toInt(), mineToo.toInt()))
+            body("content*.id", not(hasItem(notMine.toInt())))
+        }
+    }
+
+    @Test
+    fun `list my businesses without authentication returns 401`() {
+        When {
+            get("/api/businesses/mine")
+        } Then {
+            statusCode(401)
+        }
+    }
+
+    @Test
     fun `get business by id returns business details`() {
         When {
             get("/api/businesses/$businessId")

@@ -16,6 +16,8 @@ data class ExtendedTraits(
     val workSchedule: String? = null,
     val climate: String? = null,
     val otherPets: Boolean? = null,
+    val preferredSpecies: List<String>? = null,
+    val excludedSpecies: List<String>? = null,
 )
 
 data class PetMatch(

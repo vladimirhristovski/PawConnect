@@ -55,6 +55,12 @@ class BusinessController(
         return businessService.searchBusinesses(typeCode, municipalityCode, q, pageable)
     }
 
+    @GetMapping("/mine")
+    fun listMyBusinesses(pageable: Pageable): Page<BusinessResponse> {
+        val currentUser = authService.requireCurrentUser()
+        return businessService.listMyBusinesses(currentUser, pageable)
+    }
+
     @GetMapping("/{id}")
     fun getBusiness(
         @PathVariable id: Long,

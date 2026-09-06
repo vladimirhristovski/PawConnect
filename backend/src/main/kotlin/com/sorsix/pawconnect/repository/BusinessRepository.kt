@@ -34,6 +34,19 @@ interface BusinessRepository :
 
     @Query(
         """
+        SELECT DISTINCT b FROM Business b
+        JOIN FETCH b.type JOIN FETCH b.municipality JOIN FETCH b.status LEFT JOIN FETCH b.owner LEFT JOIN FETCH b.photos
+        WHERE b.owner.id = :ownerId
+        AND b.deletedAt IS NULL
+        """,
+    )
+    fun findByOwnerWithAssociations(
+        @Param("ownerId") ownerId: Long,
+        pageable: Pageable,
+    ): Page<Business>
+
+    @Query(
+        """
         SELECT b FROM Business b JOIN FETCH b.municipality
         WHERE b.addressGeocoded = false
         AND b.status.code = '${BusinessStatusCodes.APPROVED}'

@@ -17,8 +17,30 @@ POSITIVE_PATTERNS = {
         r"\bteenagers?\b", r"\binfants?\b",
     ],
     "allergies": [r"allerg"],
-    "other_pets": [r"other\s+pets?", r"dogs?|cats?|birds?", r"already\s+have"],
+    "other_pets": [
+        r"other\s+pets?",
+        r"already\s+have",
+        r"\b(?:have|own|got|with)\s+(?:a\s+|an\s+|another\s+|other\s+|two\s+|\d+\s+)*(?:dog|cat|bird|pet|puppy|kitten)s?\b",
+    ],
 }
+
+SPECIES_KEYWORDS = {
+    "DOG": [r"dogs?", r"puppy", r"puppies", r"canine"],
+    "CAT": [r"cats?", r"kittens?", r"kitty", r"feline"],
+    "RABBIT": [r"rabbits?", r"bunny", r"bunnies"],
+    "BIRD": [r"birds?", r"budgie", r"parakeet", r"parrot"],
+    "REPTILE": [r"reptiles?", r"lizards?", r"bearded\s+dragon", r"snakes?", r"gecko"],
+    "SMALL_MAMMAL": [r"guinea\s+pig", r"hamsters?", r"gerbils?", r"small\s+mammal"],
+}
+
+_EXCLUDE_CUE = (
+    r"(?:no|not|don'?t\s+want|do\s+not\s+want|never\s+a|rather\s+not|anything\s+but|"
+    r"other\s+than|except|allergic\s+to|can'?t\s+have|cannot\s+have|without)"
+)
+_PREFER_CUE = (
+    r"(?:want|wants|looking\s+for|would\s+like|prefer|hoping\s+for|set\s+on|"
+    r"interested\s+in|only\s+want|would\s+love)"
+)
 
 DWELLING_PATTERNS = {
     "apartment": [r"apartment", r"\bflat\b", r"\bcondo\b", r"studio"],
@@ -86,6 +108,19 @@ def _match_any(patterns, text):
     return any(re.search(p, text, re.IGNORECASE) for p in patterns)
 
 
+def _extract_species_preferences(text):
+    excluded = []
+    preferred = []
+    for code, keywords in SPECIES_KEYWORDS.items():
+        alternation = "|".join(keywords)
+        species = rf"(?:a\s+|an\s+|any\s+|some\s+)?(?:{alternation})"
+        if re.search(rf"{_EXCLUDE_CUE}\s+{species}", text, re.IGNORECASE):
+            excluded.append(code)
+        elif re.search(rf"{_PREFER_CUE}\s+{species}", text, re.IGNORECASE):
+            preferred.append(code)
+    return preferred or None, excluded or None
+
+
 def extract_traits_fallback(prompt):
     text = prompt.lower()
     traits = {
@@ -103,6 +138,8 @@ def extract_traits_fallback(prompt):
         "allergies": None,
         "work_schedule": None,
         "other_pets": None,
+        "preferred_species": None,
+        "excluded_species": None,
     }
 
     # Age
@@ -183,6 +220,8 @@ def extract_traits_fallback(prompt):
     if _match_any(POSITIVE_PATTERNS["other_pets"], text):
         traits["other_pets"] = True
 
+    traits["preferred_species"], traits["excluded_species"] = _extract_species_preferences(text)
+
     return traits
 
 
@@ -191,4 +230,20 @@ def fill_missing(primary, fallback):
     for key, value in fallback.items():
         if merged.get(key) is None:
             merged[key] = value
+    return merged
+
+
+def merge_species_preferences(primary, fallback):
+    merged = dict(primary)
+
+    regex_excluded = set(fallback.get("excluded_species") or [])
+    regex_preferred = set(fallback.get("preferred_species") or [])
+    llm_excluded = set(primary.get("excluded_species") or [])
+    llm_preferred = set(primary.get("preferred_species") or [])
+
+    excluded = (regex_excluded | llm_excluded) - regex_preferred
+    preferred = (regex_preferred | llm_preferred) - excluded
+
+    merged["excluded_species"] = sorted(excluded) or None
+    merged["preferred_species"] = sorted(preferred) or None
     return merged

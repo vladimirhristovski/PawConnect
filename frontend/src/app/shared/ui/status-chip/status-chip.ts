@@ -6,6 +6,7 @@ const TONE_BY_CODE: Record<string, Tone> = {
   ACTIVE: 'ok',
   APPROVED: 'ok',
   DRAFT: 'warn',
+  PENDING: 'warn',
   SUBMITTED: 'warn',
   UNDER_REVIEW: 'warn',
   REJECTED: 'bad',

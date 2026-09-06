@@ -84,6 +84,12 @@ export const routes: Routes = [
       import('./features/businesses/business-form/business-form').then((m) => m.BusinessForm),
   },
   {
+    path: 'businesses/mine',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/businesses/my-businesses/my-businesses').then((m) => m.MyBusinesses),
+  },
+  {
     path: 'businesses/:id',
     loadComponent: () =>
       import('./features/businesses/business-detail/business-detail').then((m) => m.BusinessDetail),

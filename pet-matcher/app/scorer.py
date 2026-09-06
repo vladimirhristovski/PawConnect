@@ -172,6 +172,22 @@ def infer_space_from_dwelling(traits):
     return "medium"
 
 
+def select_candidates(traits):
+    excluded = {str(s).upper() for s in (traits.get("excluded_species") or [])}
+    preferred = {str(s).upper() for s in (traits.get("preferred_species") or [])}
+
+    candidates = [pet for pet in PETS if pet["species_code"] not in excluded]
+    if not candidates:
+        candidates = list(PETS)
+
+    if preferred:
+        narrowed = [pet for pet in candidates if pet["species_code"] in preferred]
+        if narrowed:
+            candidates = narrowed
+
+    return candidates
+
+
 def rank_pets(traits):
     """
     Rank all pets against user traits.
@@ -179,7 +195,7 @@ def rank_pets(traits):
     Returns list of ranked pet dicts with score, reasons, concerns.
     """
     results = []
-    for pet in PETS:
+    for pet in select_candidates(traits):
         score, reasons, concerns = score_pet(pet, traits)
         match_pct = score / 100.0
 

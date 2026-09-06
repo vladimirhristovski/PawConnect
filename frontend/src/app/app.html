@@ -25,6 +25,9 @@
       @if (auth.currentUser(); as user) {
         <a routerLink="/listings/mine" routerLinkActive="active">My listings</a>
         <a routerLink="/applications/mine" routerLinkActive="active">My applications</a>
+        @if (user.roles.includes('BUSINESS_OWNER') || user.roles.includes('ADMIN')) {
+          <a routerLink="/businesses/mine" routerLinkActive="active">My businesses</a>
+        }
         <a routerLink="/pet-matcher" routerLinkActive="active">Pet Matcher</a>
         @if (user.roles.includes('ADMIN')) {
           <a routerLink="/admin" routerLinkActive="active">Admin</a>

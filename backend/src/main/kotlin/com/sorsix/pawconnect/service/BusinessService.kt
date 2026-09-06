@@ -5,6 +5,7 @@ import com.sorsix.pawconnect.common.denialReason
 import com.sorsix.pawconnect.common.likePattern
 import com.sorsix.pawconnect.common.normalizePrimaryPhoto
 import com.sorsix.pawconnect.common.requireByCode
+import com.sorsix.pawconnect.common.requireId
 import com.sorsix.pawconnect.domain.Business
 import com.sorsix.pawconnect.domain.BusinessPhoto
 import com.sorsix.pawconnect.domain.BusinessStatus
@@ -148,6 +149,15 @@ class BusinessService(
         statusCode: String?,
         pageable: Pageable,
     ): Page<Business> = businessRepository.findAllWithAssociations(statusCode, pageable)
+
+    @Transactional(readOnly = true)
+    fun listMyBusinesses(
+        currentUser: User,
+        pageable: Pageable,
+    ): Page<BusinessResponse> =
+        businessRepository
+            .findByOwnerWithAssociations(currentUser.requireId(), pageable)
+            .map { BusinessResponse.from(it) }
 
     @Transactional
     fun setStatus(

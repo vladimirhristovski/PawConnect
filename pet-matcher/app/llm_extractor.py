@@ -3,6 +3,7 @@ Ollama-backed LLM trait extractor for extended trait set.
 """
 import json
 import os
+import re
 from dotenv import load_dotenv
 import httpx
 import logging
@@ -31,15 +32,26 @@ Respond ONLY with a JSON object matching exactly this schema, no other text:
   "allergies": <true, false, or null>,
   "work_schedule": <"away_all_day", "flexible", "home_based" or null>,
   "climate": <"tropical", "temperate", "cold" or null>,
-  "other_pets": <true, false, or null>
+  "other_pets": <true, false, or null>,
+  "preferred_species": <array of species codes the user explicitly wants, or null>,
+  "excluded_species": <array of species codes the user explicitly does NOT want, or null>
 }
 
+Species codes are exactly: "DOG", "CAT", "RABBIT", "BIRD", "REPTILE", "SMALL_MAMMAL".
+
 Rules:
-- Use null for anything not mentioned or unclear.
-- "don't have kids" -> has_kids: false
-- "have 2 kids" -> has_kids: true
-- Only output the JSON object, nothing else, no markdown.
-- dwelling_size can be inferred: apartment="small", house="large"
+- Use null for anything not mentioned or unclear. Do not guess.
+- Booleans must be true or false, never strings. Numbers must be bare integers.
+- "don't have kids" -> has_kids: false. "have 2 kids" -> has_kids: true.
+- "not a dog" / "no dogs" / "anything but a dog" / "allergic to dogs" -> excluded_species: ["DOG"]
+- "I want a cat" / "looking for a cat" / "prefer a kitten" -> preferred_species: ["CAT"]
+- work from home / remote -> work_schedule: "home_based". office / commute / 9-5 -> "away_all_day".
+- first pet / never owned one -> experience_level: "beginner".
+- dwelling_size can be inferred: apartment -> "small", house -> "large".
+- Only output the JSON object, nothing else, no markdown, no code fences.
+
+Example message: "Small city apartment, I work 9-5 in an office, no yard. Never had a pet, money is tight. Not looking for a dog, something quiet and low-maintenance."
+Example response: {"age": null, "dwelling": "apartment", "dwelling_size": "small", "has_yard": false, "has_kids": null, "kids_ages": null, "maintenance_pref": "low", "activity_level": "sedentary", "time_availability": "low", "experience_level": "beginner", "budget": "low", "allergies": null, "work_schedule": "away_all_day", "climate": null, "other_pets": null, "preferred_species": null, "excluded_species": ["DOG"]}
 """
 
 REQUIRED_FIELDS = {
@@ -47,6 +59,14 @@ REQUIRED_FIELDS = {
     "maintenance_pref", "activity_level", "time_availability", "experience_level",
     "budget", "allergies", "work_schedule", "climate", "other_pets"
 }
+
+SPECIES_FIELDS = {"preferred_species", "excluded_species"}
+
+BOOL_FIELDS = {"has_yard", "has_kids", "allergies", "other_pets"}
+
+VALID_SPECIES = {"DOG", "CAT", "RABBIT", "BIRD", "REPTILE", "SMALL_MAMMAL"}
+
+OLLAMA_OPTIONS = {"temperature": 0, "num_predict": 512}
 
 
 class LLMExtractionError(Exception):
@@ -63,6 +83,7 @@ async def extract_traits_llm(prompt, timeout=15.0):
         ],
         "format": "json",
         "stream": False,
+        "options": OLLAMA_OPTIONS,
     }
 
     try:
@@ -82,4 +103,43 @@ async def extract_traits_llm(prompt, timeout=15.0):
         missing = REQUIRED_FIELDS - set(data.keys())
         raise LLMExtractionError(f"Ollama response missing fields: {missing}")
 
+    for field in BOOL_FIELDS:
+        data[field] = _coerce_bool(data.get(field))
+    data["age"] = _coerce_int(data.get("age"))
+    for field in SPECIES_FIELDS:
+        data[field] = _clean_species_list(data.get(field))
+
     return data
+
+
+def _coerce_bool(value):
+    if isinstance(value, bool) or value is None:
+        return value
+    text = str(value).strip().lower()
+    if text in ("true", "yes"):
+        return True
+    if text in ("false", "no"):
+        return False
+    return None
+
+
+def _coerce_int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value)
+    digits = re.sub(r"\D", "", str(value or ""))
+    return int(digits) if digits else None
+
+
+def _clean_species_list(value):
+    if isinstance(value, str):
+        value = value.split(",")
+    if not isinstance(value, list):
+        return None
+    seen = []
+    for item in value:
+        code = str(item).strip().upper()
+        if code in VALID_SPECIES and code not in seen:
+            seen.append(code)
+    return seen or None

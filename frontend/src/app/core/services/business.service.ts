@@ -25,6 +25,10 @@ export class BusinessService {
     }
     return this.http.get<Page<Business>>(this.baseUrl, { params: httpParams });
   }
+  getMine(page = 0, size = 20) {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Page<Business>>(`${this.baseUrl}/mine`, { params });
+  }
   getById(id: number) {
     return this.http.get<Business>(`${this.baseUrl}/${id}`);
   }

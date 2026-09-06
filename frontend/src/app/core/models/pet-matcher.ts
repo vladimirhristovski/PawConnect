@@ -16,6 +16,8 @@ export interface ExtendedTraits {
   workSchedule: 'away_all_day' | 'flexible' | 'home_based' | null;
   climate: 'tropical' | 'temperate' | 'cold' | null;
   otherPets: boolean | null;
+  preferredSpecies: string[] | null;
+  excludedSpecies: string[] | null;
 }
 
 export interface PetMatch {

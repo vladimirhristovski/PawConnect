@@ -1,0 +1,53 @@
+<div class="page-header">
+  <h2>My businesses</h2>
+  <a class="button" routerLink="/businesses/new">+ New business</a>
+</div>
+
+@if (loading()) {
+  <p>Loading…</p>
+} @else if (loadError(); as err) {
+  <p class="error">{{ err }}</p>
+} @else if (page(); as page) {
+  @if (page.content.length > 0) {
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Municipality</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (business of page.content; track business.id) {
+          <tr>
+            <td>{{ business.name }}</td>
+            <td>{{ business.typeName }}</td>
+            <td>{{ business.municipalityName }}</td>
+            <td>
+              <app-status-chip [code]="business.statusCode" [label]="business.statusName" />
+            </td>
+            <td>
+              <div class="row-actions">
+                <a [routerLink]="['/businesses', business.id]">View</a>
+                <a [routerLink]="['/businesses', business.id, 'edit']">Edit</a>
+                <a [routerLink]="['/businesses', business.id, 'photos']">Photos</a>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <app-pagination
+      [current]="page.number"
+      [totalPages]="page.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  } @else {
+    <p class="empty-state">
+      You don't own any businesses yet. Once you add one it will appear here, pending admin
+      approval.
+    </p>
+  }
+}

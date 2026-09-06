@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.schemas import RecommendRequest, RecommendResponse, ExtendedTraits
 from app.llm_extractor import extract_traits_llm, LLMExtractionError
-from app.fallback_extractor import extract_traits_fallback, fill_missing
+from app.fallback_extractor import extract_traits_fallback, fill_missing, merge_species_preferences
 from app.scorer import rank_pets, calculate_confidence
 
 logging.basicConfig(
@@ -61,6 +61,7 @@ async def recommend(payload: RecommendRequest):
         logger.info("LLM extraction succeeded, backfilling with regex...")
         fallback_traits = extract_traits_fallback(prompt)
         traits = fill_missing(traits, fallback_traits)
+        traits = merge_species_preferences(traits, fallback_traits)
 
     logger.info(f"Extracted traits: {traits}")
 

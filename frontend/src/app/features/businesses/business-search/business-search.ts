@@ -7,6 +7,7 @@ import { BusinessService } from '../../../core/services/business.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Pagination } from '../../../shared/pagination/pagination';
+import { MapPicker } from '../../../shared/map-picker/map-picker';
 import { BusinessSearchParams, Business } from '../../../core/models/business';
 import { Page } from '../../../core/models/page';
 import { Coordinates } from '../../../core/models/coordinates';
@@ -44,7 +45,7 @@ function toFilterForm(filters: BusinessSearchParams): BusinessFilterForm {
 
 @Component({
   selector: 'app-business-search',
-  imports: [FormField, RouterLink, Pagination, PrimaryPhotoUrlPipe, DistanceLabelPipe],
+  imports: [FormField, RouterLink, Pagination, MapPicker, PrimaryPhotoUrlPipe, DistanceLabelPipe],
   templateUrl: './business-search.html',
   styleUrl: './business-search.css',
 })
@@ -100,6 +101,7 @@ export class BusinessSearch {
 
   locating = signal(false);
   locationError = signal<string | null>(null);
+  showLocationPicker = signal(false);
 
   constructor() {
     this.lookup.loadBusinessTypes();
@@ -127,6 +129,7 @@ export class BusinessSearch {
 
   clearFilters(): void {
     this.locationError.set(null);
+    this.showLocationPicker.set(false);
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
 
@@ -153,8 +156,22 @@ export class BusinessSearch {
       })
       .catch((err: Error) => {
         this.locating.set(false);
-        this.locationError.set(err.message);
+        this.locationError.set(`${err.message} You can pick a spot on the map instead.`);
       });
+  }
+
+  openLocationPicker(): void {
+    this.showLocationPicker.set(true);
+  }
+
+  onLocationPicked(coords: Coordinates): void {
+    this.showLocationPicker.set(false);
+    this.locationError.set(null);
+    this.applyNearbyCoords(coords);
+  }
+
+  onLocationPickerCancelled(): void {
+    this.showLocationPicker.set(false);
   }
 
   private applyNearbyCoords(coords: Coordinates): void {

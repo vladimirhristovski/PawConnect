@@ -30,22 +30,27 @@
         }
       </select>
     </label>
-    <label class="checkbox"
-      ><input type="checkbox" [checked]="useNearby()" (change)="toggleNearby()" /> Search near
-      me</label
-    >
-    @if (useNearby()) {
-      <label
-        >Radius (km)
-        <input type="number" [formField]="filterForm.radiusKm" (change)="onFilterChange()" />
-      </label>
-      @if (locating()) {
-        <p>Locating you…</p>
+    <div class="nearby">
+      <label class="checkbox"
+        ><input type="checkbox" [checked]="useNearby()" (change)="toggleNearby()" /> Search near
+        me</label
+      >
+      @if (useNearby()) {
+        <label
+          >Radius (km)
+          <input type="number" [formField]="filterForm.radiusKm" (change)="onFilterChange()" />
+        </label>
+        @if (locating()) {
+          <p class="hint">Finding your location…</p>
+        }
+        @if (locationError()) {
+          <p class="error">{{ locationError() }}</p>
+        }
+        <button type="button" class="secondary pick-btn" (click)="openLocationPicker()">
+          Pick a spot on the map
+        </button>
       }
-      @if (locationError()) {
-        <p class="error">{{ locationError() }}</p>
-      }
-    }
+    </div>
     <button (click)="search()">Apply filters</button>
     <button type="button" class="link-btn" (click)="clearFilters()">Clear filters</button>
   </aside>
@@ -88,3 +93,11 @@
     }
   </section>
 </div>
+
+@if (showLocationPicker()) {
+  <app-map-picker
+    [initial]="nearbyCoords()"
+    (confirmed)="onLocationPicked($event)"
+    (cancelled)="onLocationPickerCancelled()"
+  />
+}

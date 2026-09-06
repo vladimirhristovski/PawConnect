@@ -18,6 +18,8 @@ class ExtendedTraits(BaseModel):
     work_schedule: Optional[Literal["away_all_day", "flexible", "home_based"]] = None
     climate: Optional[Literal["tropical", "temperate", "cold"]] = None
     other_pets: Optional[bool] = None
+    preferred_species: Optional[list[str]] = None
+    excluded_species: Optional[list[str]] = None
 
 
 class PetMatch(BaseModel):

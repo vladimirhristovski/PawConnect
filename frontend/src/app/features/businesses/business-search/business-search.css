@@ -24,6 +24,30 @@
   margin: 0.85rem auto 0;
 }
 
+.nearby {
+  margin: 0.4rem 0 0.85rem;
+  padding: 1rem;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+}
+.nearby label:last-of-type {
+  margin-bottom: 0.5rem;
+}
+.nearby .hint {
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.nearby .error {
+  margin: 0.25rem 0 0.5rem;
+}
+.pick-btn {
+  width: 100%;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+}
+
 .results {
   min-width: 0;
 }
