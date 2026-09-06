@@ -80,6 +80,21 @@ class AdminControllerTest {
         }
     }
 
+    private fun grantBusinessOwnerRole(username: String) {
+        dataSource.connection.use { connection ->
+            connection.createStatement().use { statement ->
+                statement.execute(
+                    """
+                    INSERT INTO user_roles (user_id, role_id)
+                    SELECT u.id, r.id FROM users u, roles r
+                    WHERE u.username = '$username' AND r.name = 'BUSINESS_OWNER'
+                    ON CONFLICT (user_id, role_id) DO NOTHING
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+
     private fun getUserId(username: String): Long {
         dataSource.connection.use { connection ->
             connection.createStatement().use { statement ->
@@ -487,6 +502,7 @@ class AdminControllerTest {
 
     @Test
     fun `admin can see a listing posted by a business account`() {
+        grantBusinessOwnerRole(plainUsername)
         val businessId = createBusiness(plainToken)
         val payload =
             """
@@ -574,6 +590,120 @@ class AdminControllerTest {
             header("Authorization", "Bearer $plainToken")
         } When {
             get("/api/admin/applications")
+        } Then {
+            statusCode(403)
+        }
+    }
+
+    @Test
+    fun `admin can see businesses of any status including pending`() {
+        grantBusinessOwnerRole(plainUsername)
+        val pendingId = createBusiness(plainToken)
+
+        Given {
+            header("Authorization", "Bearer $adminToken")
+        } When {
+            get("/api/admin/businesses")
+        } Then {
+            statusCode(200)
+            body("content.id", hasItem(pendingId.toInt()))
+            body("content.find { it.id == $pendingId }.statusCode", equalTo("PENDING"))
+        }
+    }
+
+    @Test
+    fun `admin can filter businesses by status`() {
+        grantBusinessOwnerRole(plainUsername)
+        val pendingId = createBusiness(plainToken)
+
+        Given {
+            header("Authorization", "Bearer $adminToken")
+            queryParam("status", "PENDING")
+        } When {
+            get("/api/admin/businesses")
+        } Then {
+            statusCode(200)
+            body("content.every { it.statusCode == 'PENDING' }", equalTo(true))
+            body("content.id", hasItem(pendingId.toInt()))
+        }
+    }
+
+    @Test
+    fun `non-admin cannot list all businesses`() {
+        Given {
+            header("Authorization", "Bearer $plainToken")
+        } When {
+            get("/api/admin/businesses")
+        } Then {
+            statusCode(403)
+        }
+    }
+
+    @Test
+    fun `admin can approve a pending business`() {
+        grantBusinessOwnerRole(plainUsername)
+        val pendingId = createBusiness(plainToken)
+
+        Given {
+            header("Authorization", "Bearer $adminToken")
+            body("""{"status": "APPROVED"}""")
+            contentType(ContentType.JSON)
+        } When {
+            patch("/api/admin/businesses/$pendingId/status")
+        } Then {
+            statusCode(200)
+            body("statusCode", equalTo("APPROVED"))
+        }
+
+        When {
+            get("/api/businesses/$pendingId")
+        } Then {
+            statusCode(200)
+            body("statusCode", equalTo("APPROVED"))
+        }
+    }
+
+    @Test
+    fun `admin can reject a pending business`() {
+        grantBusinessOwnerRole(plainUsername)
+        val pendingId = createBusiness(plainToken)
+
+        Given {
+            header("Authorization", "Bearer $adminToken")
+            body("""{"status": "REJECTED"}""")
+            contentType(ContentType.JSON)
+        } When {
+            patch("/api/admin/businesses/$pendingId/status")
+        } Then {
+            statusCode(200)
+            body("statusCode", equalTo("REJECTED"))
+        }
+    }
+
+    @Test
+    fun `updating status for a nonexistent business returns 404`() {
+        Given {
+            header("Authorization", "Bearer $adminToken")
+            body("""{"status": "APPROVED"}""")
+            contentType(ContentType.JSON)
+        } When {
+            patch("/api/admin/businesses/999999/status")
+        } Then {
+            statusCode(404)
+        }
+    }
+
+    @Test
+    fun `non-admin cannot update business status`() {
+        grantBusinessOwnerRole(plainUsername)
+        val pendingId = createBusiness(plainToken)
+
+        Given {
+            header("Authorization", "Bearer $plainToken")
+            body("""{"status": "APPROVED"}""")
+            contentType(ContentType.JSON)
+        } When {
+            patch("/api/admin/businesses/$pendingId/status")
         } Then {
             statusCode(403)
         }

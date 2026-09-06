@@ -1,16 +1,20 @@
 package com.sorsix.pawconnect.service
 
+import com.sorsix.pawconnect.common.BusinessStatusCodes
 import com.sorsix.pawconnect.domain.Business
+import com.sorsix.pawconnect.domain.BusinessStatus
 import com.sorsix.pawconnect.domain.BusinessType
 import com.sorsix.pawconnect.domain.Municipality
 import com.sorsix.pawconnect.domain.User
 import com.sorsix.pawconnect.domain.result.CreateBusinessResult
 import com.sorsix.pawconnect.domain.result.DeleteBusinessResult
+import com.sorsix.pawconnect.domain.result.SetBusinessStatusResult
 import com.sorsix.pawconnect.domain.result.UpdateBusinessResult
 import com.sorsix.pawconnect.dto.request.CreateBusinessRequest
 import com.sorsix.pawconnect.dto.request.UpdateBusinessRequest
 import com.sorsix.pawconnect.repository.BusinessPhotoRepository
 import com.sorsix.pawconnect.repository.BusinessRepository
+import com.sorsix.pawconnect.repository.BusinessStatusRepository
 import com.sorsix.pawconnect.repository.BusinessTypeRepository
 import com.sorsix.pawconnect.repository.MunicipalityRepository
 import io.mockk.*
@@ -29,6 +33,7 @@ class BusinessServiceTest {
     private val businessPhotoRepository = mockk<BusinessPhotoRepository>()
     private val businessTypeRepository = mockk<BusinessTypeRepository>()
     private val municipalityRepository = mockk<MunicipalityRepository>()
+    private val businessStatusRepository = mockk<BusinessStatusRepository>()
     private val blobStorageService = mockk<BlobStorageService>()
     private lateinit var service: BusinessService
 
@@ -40,6 +45,7 @@ class BusinessServiceTest {
                 businessPhotoRepository,
                 businessTypeRepository,
                 municipalityRepository,
+                businessStatusRepository,
                 blobStorageService,
             )
     }
@@ -54,17 +60,25 @@ class BusinessServiceTest {
         return user
     }
 
+    private fun mockBusinessStatus(code: String = BusinessStatusCodes.APPROVED): BusinessStatus {
+        val status = mockk<BusinessStatus>(relaxed = true)
+        every { status.code } returns code
+        return status
+    }
+
     private fun mockBusiness(
         id: Long = 1L,
         owner: User = mockUser(),
         type: BusinessType = mockk(relaxed = true),
         municipality: Municipality = mockk(relaxed = true),
+        status: BusinessStatus = mockBusinessStatus(),
     ): Business {
         val business = mockk<Business>(relaxed = true)
         every { business.id } returns id
         every { business.owner } returns owner
         every { business.type } returns type
         every { business.municipality } returns municipality
+        every { business.status } returns status
         every { business.name = any() } just runs
         every { business.description = any() } just runs
         every { business.phone = any() } just runs
@@ -73,6 +87,7 @@ class BusinessServiceTest {
         every { business.latitude = any() } just runs
         every { business.longitude = any() } just runs
         every { business.deletedAt = any() } just runs
+        every { business.status = any() } just runs
         return business
     }
 
@@ -82,6 +97,8 @@ class BusinessServiceTest {
         val municipality = mockk<Municipality>(relaxed = true)
         every { businessTypeRepository.findByCode("SHELTER") } returns type
         every { municipalityRepository.findByCode("SK-CENTAR") } returns municipality
+        val pendingStatus = mockBusinessStatus(BusinessStatusCodes.PENDING)
+        every { businessStatusRepository.findByCode(BusinessStatusCodes.PENDING) } returns pendingStatus
 
         val request =
             CreateBusinessRequest(
@@ -114,6 +131,7 @@ class BusinessServiceTest {
         assertEquals(42.0.toBigDecimal(), captured.latitude)
         assertEquals(21.4.toBigDecimal(), captured.longitude)
         assertEquals(user, captured.owner)
+        assertEquals(pendingStatus, captured.status)
 
         assertIs<CreateBusinessResult.Success>(result)
         assertNotNull(result.business)
@@ -155,18 +173,83 @@ class BusinessServiceTest {
     }
 
     @Test
-    fun `findBusiness should return business when found`() {
+    fun `findVisibleBusiness should return approved business to anonymous visitor`() {
         val business = mockBusiness(id = 5L)
         every { businessRepository.findByIdWithAssociations(5L) } returns business
-        val response = service.findBusiness(5L)
+        val response = service.findVisibleBusiness(5L, null)
         assertNotNull(response)
         assertEquals(5L, response.id)
     }
 
     @Test
-    fun `findBusiness should return null when business not found`() {
+    fun `findVisibleBusiness should return null when business not found`() {
         every { businessRepository.findByIdWithAssociations(99L) } returns null
-        assertEquals(null, service.findBusiness(99L))
+        assertEquals(null, service.findVisibleBusiness(99L, null))
+    }
+
+    @Test
+    fun `findVisibleBusiness should hide pending business from anonymous visitor`() {
+        val business = mockBusiness(id = 6L, status = mockBusinessStatus(BusinessStatusCodes.PENDING))
+        every { businessRepository.findByIdWithAssociations(6L) } returns business
+        assertEquals(null, service.findVisibleBusiness(6L, null))
+    }
+
+    @Test
+    fun `findVisibleBusiness should hide pending business from another user`() {
+        val owner = mockUser(id = 1L)
+        val business = mockBusiness(id = 6L, owner = owner, status = mockBusinessStatus(BusinessStatusCodes.PENDING))
+        every { businessRepository.findByIdWithAssociations(6L) } returns business
+        assertEquals(null, service.findVisibleBusiness(6L, mockUser(id = 2L)))
+    }
+
+    @Test
+    fun `findVisibleBusiness should show pending business to its owner`() {
+        val owner = mockUser(id = 1L)
+        val business = mockBusiness(id = 6L, owner = owner, status = mockBusinessStatus(BusinessStatusCodes.PENDING))
+        every { businessRepository.findByIdWithAssociations(6L) } returns business
+        val response = service.findVisibleBusiness(6L, owner)
+        assertNotNull(response)
+        assertEquals(6L, response.id)
+    }
+
+    @Test
+    fun `findVisibleBusiness should show pending business to an admin`() {
+        val owner = mockUser(id = 1L)
+        val business = mockBusiness(id = 6L, owner = owner, status = mockBusinessStatus(BusinessStatusCodes.PENDING))
+        every { businessRepository.findByIdWithAssociations(6L) } returns business
+        val response = service.findVisibleBusiness(6L, mockUser(id = 99L, admin = true))
+        assertNotNull(response)
+        assertEquals(6L, response.id)
+    }
+
+    @Test
+    fun `setStatus should update business status`() {
+        val business = mockBusiness(id = 6L)
+        val approvedStatus = mockBusinessStatus(BusinessStatusCodes.APPROVED)
+        every { businessRepository.findByIdWithAssociations(6L) } returns business
+        every { businessStatusRepository.findByCode(BusinessStatusCodes.APPROVED) } returns approvedStatus
+        every { businessRepository.save(business) } returns business
+
+        val result = service.setStatus(6L, BusinessStatusCodes.APPROVED)
+
+        verify { business.status = approvedStatus }
+        assertIs<SetBusinessStatusResult.Success>(result)
+    }
+
+    @Test
+    fun `setStatus should return NotFound when business does not exist`() {
+        every { businessRepository.findByIdWithAssociations(99L) } returns null
+        val result = service.setStatus(99L, BusinessStatusCodes.APPROVED)
+        assertIs<SetBusinessStatusResult.NotFound>(result)
+    }
+
+    @Test
+    fun `setStatus should return NotFound when status code is invalid`() {
+        val business = mockBusiness(id = 6L)
+        every { businessRepository.findByIdWithAssociations(6L) } returns business
+        every { businessStatusRepository.findByCode("BOGUS") } returns null
+        val result = service.setStatus(6L, "BOGUS")
+        assertIs<SetBusinessStatusResult.NotFound>(result)
     }
 
     @Test

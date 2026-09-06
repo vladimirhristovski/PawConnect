@@ -24,6 +24,7 @@ export interface RegisterRequest {
   firstName?: string;
   lastName?: string;
   phone?: string;
+  businessOwner: boolean;
 }
 
 export interface LoginRequest {

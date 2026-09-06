@@ -1,10 +1,14 @@
 package com.sorsix.pawconnect.api
 
 import com.sorsix.pawconnect.common.problemResponse
+import com.sorsix.pawconnect.domain.result.SetBusinessStatusResult
+import com.sorsix.pawconnect.dto.request.UpdateBusinessStatusRequest
 import com.sorsix.pawconnect.dto.request.UpdateUserStatusRequest
 import com.sorsix.pawconnect.dto.response.ApplicationResponse
+import com.sorsix.pawconnect.dto.response.BusinessResponse
 import com.sorsix.pawconnect.dto.response.ListingResponse
 import com.sorsix.pawconnect.service.AdoptionApplicationService
+import com.sorsix.pawconnect.service.BusinessService
 import com.sorsix.pawconnect.service.ListingService
 import com.sorsix.pawconnect.service.UserService
 import jakarta.validation.Valid
@@ -19,6 +23,7 @@ class AdminController(
     private val userService: UserService,
     private val listingService: ListingService,
     private val applicationService: AdoptionApplicationService,
+    private val businessService: BusinessService,
 ) {
     @GetMapping("/users")
     fun searchUsers(
@@ -62,4 +67,23 @@ class AdminController(
         val page = applicationService.adminListApplications(status, pageable)
         return ResponseEntity.ok(page.map { ApplicationResponse.from(it) })
     }
+
+    @GetMapping("/businesses")
+    fun searchBusinesses(
+        @RequestParam(required = false) status: String?,
+        pageable: Pageable,
+    ): ResponseEntity<*> {
+        val page = businessService.adminSearchBusinesses(status, pageable)
+        return ResponseEntity.ok(page.map { BusinessResponse.from(it) })
+    }
+
+    @PatchMapping("/businesses/{id}/status")
+    fun updateBusinessStatus(
+        @PathVariable id: Long,
+        @Valid @RequestBody request: UpdateBusinessStatusRequest,
+    ): ResponseEntity<*> =
+        when (val result = businessService.setStatus(id, request.status)) {
+            is SetBusinessStatusResult.Success -> ResponseEntity.ok(result.business)
+            is SetBusinessStatusResult.NotFound -> problemResponse(HttpStatus.NOT_FOUND, result.message)
+        }
 }

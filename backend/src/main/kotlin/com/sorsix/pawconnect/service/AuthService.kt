@@ -73,6 +73,12 @@ class AuthService(
             roleRepository.findByName("USER")
                 ?: throw IllegalStateException("USER role not found")
         user.roles.add(userRole)
+        if (request.businessOwner) {
+            val businessOwnerRole =
+                roleRepository.findByName("BUSINESS_OWNER")
+                    ?: throw IllegalStateException("BUSINESS_OWNER role not found")
+            user.roles.add(businessOwnerRole)
+        }
 
         val saved =
             try {

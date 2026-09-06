@@ -27,6 +27,9 @@ class Business(
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     var owner: User? = null,
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "status_id", nullable = false)
+    var status: BusinessStatus,
     var latitude: BigDecimal? = null,
     var longitude: BigDecimal? = null,
     @Column(name = "address_geocoded", nullable = false)

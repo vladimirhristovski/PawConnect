@@ -1,9 +1,12 @@
 package com.sorsix.pawconnect.service
 
+import com.sorsix.pawconnect.common.BusinessStatusCodes
 import com.sorsix.pawconnect.common.denialReason
 import com.sorsix.pawconnect.common.normalizePrimaryPhoto
+import com.sorsix.pawconnect.common.requireByCode
 import com.sorsix.pawconnect.domain.Business
 import com.sorsix.pawconnect.domain.BusinessPhoto
+import com.sorsix.pawconnect.domain.BusinessStatus
 import com.sorsix.pawconnect.domain.BusinessType
 import com.sorsix.pawconnect.domain.Municipality
 import com.sorsix.pawconnect.domain.User
@@ -11,6 +14,7 @@ import com.sorsix.pawconnect.domain.result.AddBusinessPhotoResult
 import com.sorsix.pawconnect.domain.result.CreateBusinessResult
 import com.sorsix.pawconnect.domain.result.DeleteBusinessResult
 import com.sorsix.pawconnect.domain.result.RemoveBusinessPhotoResult
+import com.sorsix.pawconnect.domain.result.SetBusinessStatusResult
 import com.sorsix.pawconnect.domain.result.UpdateBusinessResult
 import com.sorsix.pawconnect.dto.request.BusinessPhotoRequest
 import com.sorsix.pawconnect.dto.request.CreateBusinessRequest
@@ -19,6 +23,7 @@ import com.sorsix.pawconnect.dto.response.BusinessPhotoResponse
 import com.sorsix.pawconnect.dto.response.BusinessResponse
 import com.sorsix.pawconnect.repository.BusinessPhotoRepository
 import com.sorsix.pawconnect.repository.BusinessRepository
+import com.sorsix.pawconnect.repository.BusinessStatusRepository
 import com.sorsix.pawconnect.repository.BusinessTypeRepository
 import com.sorsix.pawconnect.repository.MunicipalityRepository
 import org.slf4j.LoggerFactory
@@ -37,6 +42,7 @@ class BusinessService(
     private val businessPhotoRepository: BusinessPhotoRepository,
     private val businessTypeRepository: BusinessTypeRepository,
     private val municipalityRepository: MunicipalityRepository,
+    private val businessStatusRepository: BusinessStatusRepository,
     private val blobStorageService: BlobStorageService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
@@ -65,6 +71,7 @@ class BusinessService(
                 address = request.address,
                 municipality = municipality,
                 owner = currentUser,
+                status = businessStatusRepository.requireByCode(BusinessStatusCodes.PENDING),
                 latitude = if (explicitCoordinates) request.latitude else municipality.latitude,
                 longitude = if (explicitCoordinates) request.longitude else municipality.longitude,
                 addressGeocoded = explicitCoordinates,
@@ -88,9 +95,18 @@ class BusinessService(
     }
 
     @Transactional(readOnly = true)
-    fun findBusiness(id: Long): BusinessResponse? {
+    fun findVisibleBusiness(
+        id: Long,
+        currentUser: User?,
+    ): BusinessResponse? {
         val business = businessRepository.findByIdWithAssociations(id) ?: return null
-        return BusinessResponse.from(business)
+        if (business.status.code == BusinessStatusCodes.APPROVED) {
+            return BusinessResponse.from(business)
+        }
+        if (currentUser != null && (currentUser.isAdmin() || business.owner?.id == currentUser.id)) {
+            return BusinessResponse.from(business)
+        }
+        return null
     }
 
     @Transactional(readOnly = true)
@@ -99,7 +115,10 @@ class BusinessService(
         municipalityCode: String?,
         pageable: Pageable,
     ): Page<BusinessResponse> {
-        var spec = Specification.unrestricted<Business>()
+        var spec =
+            Specification.unrestricted<Business>().and { root, _, cb ->
+                cb.equal(root.get<BusinessStatus>("status").get<String>("code"), BusinessStatusCodes.APPROVED)
+            }
         typeCode?.let { code ->
             spec =
                 spec.and { root, _, cb ->
@@ -114,6 +133,29 @@ class BusinessService(
         }
         val page = businessRepository.findAll(spec, pageable)
         return page.map { BusinessResponse.from(it) }
+    }
+
+    @Transactional(readOnly = true)
+    fun adminSearchBusinesses(
+        statusCode: String?,
+        pageable: Pageable,
+    ): Page<Business> = businessRepository.findAllWithAssociations(statusCode, pageable)
+
+    @Transactional
+    fun setStatus(
+        id: Long,
+        statusCode: String,
+    ): SetBusinessStatusResult {
+        val business =
+            businessRepository.findByIdWithAssociations(id)
+                ?: return SetBusinessStatusResult.NotFound("Business not found: $id")
+        val status =
+            businessStatusRepository.findByCode(statusCode)
+                ?: return SetBusinessStatusResult.NotFound("Business status not found: $statusCode")
+        business.status = status
+        val updated = businessRepository.save(business)
+        log.info("Business {} status set to {}", updated.id, statusCode)
+        return SetBusinessStatusResult.Success(BusinessResponse.from(updated))
     }
 
     @Transactional(readOnly = true)

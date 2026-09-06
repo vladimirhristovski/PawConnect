@@ -67,6 +67,10 @@
         </div>
       }
     </label>
+    <label class="checkbox"
+      ><input type="checkbox" [formField]="registerForm.businessOwner" /> Register as a business
+      owner (lets you list a business, pending admin approval)</label
+    >
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }

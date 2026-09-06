@@ -64,6 +64,20 @@ class BusinessControllerTest {
         }
     }
 
+    private fun approveBusiness(id: Long) {
+        dataSource.connection.use { connection ->
+            connection.createStatement().use { statement ->
+                statement.execute(
+                    """
+                    UPDATE businesses
+                    SET status_id = (SELECT id FROM business_statuses WHERE code = 'APPROVED')
+                    WHERE id = $id
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
+
     private fun prepareLookupCodes() {
         businessTypeCode = Given {
             accept(ContentType.JSON)
@@ -99,7 +113,8 @@ class BusinessControllerTest {
                     "email": "$email",
                     "password": "Password1!",
                     "firstName": "Business",
-                    "lastName": "Owner"
+                    "lastName": "Owner",
+                    "businessOwner": true
                 }
                 """.trimIndent(),
             )
@@ -147,6 +162,7 @@ class BusinessControllerTest {
         } Extract {
             jsonPath().getLong("id")
         }
+        approveBusiness(businessId)
     }
 
     private fun createBusiness(
@@ -177,17 +193,20 @@ class BusinessControllerTest {
             }
             """.trimIndent()
 
-        return Given {
-            header("Authorization", "Bearer $token")
-            body(payload)
-            contentType(ContentType.JSON)
-        } When {
-            post("/api/businesses")
-        } Then {
-            statusCode(201)
-        } Extract {
-            jsonPath().getLong("id")
-        }
+        val id =
+            Given {
+                header("Authorization", "Bearer $token")
+                body(payload)
+                contentType(ContentType.JSON)
+            } When {
+                post("/api/businesses")
+            } Then {
+                statusCode(201)
+            } Extract {
+                jsonPath().getLong("id")
+            }
+        approveBusiness(id)
+        return id
     }
 
     @Test
@@ -346,6 +365,58 @@ class BusinessControllerTest {
             body("email", equalTo("new@business.com"))
             body("description", equalTo("Brand new business"))
             body("ownerUsername", equalTo(ownerUsername))
+            body("statusCode", equalTo("PENDING"))
+        }
+    }
+
+    @Test
+    fun `newly created business is pending and hidden from public search`() {
+        val payload =
+            """
+            {
+                "name": "Unapproved Business",
+                "typeCode": "$businessTypeCode",
+                "municipalityCode": "$municipalityCode",
+                "address": "1 Pending St",
+                "phone": "111111111"
+            }
+            """.trimIndent()
+
+        val pendingId =
+            Given {
+                header("Authorization", "Bearer $ownerToken")
+                body(payload)
+                contentType(ContentType.JSON)
+            } When {
+                post("/api/businesses")
+            } Then {
+                statusCode(201)
+            } Extract {
+                jsonPath().getLong("id")
+            }
+
+        Given {
+            queryParam("size", 100)
+        } When {
+            get("/api/businesses")
+        } Then {
+            statusCode(200)
+            body("content*.id", not(hasItem(pendingId.toInt())))
+        }
+
+        When {
+            get("/api/businesses/$pendingId")
+        } Then {
+            statusCode(404)
+        }
+
+        Given {
+            header("Authorization", "Bearer $ownerToken")
+        } When {
+            get("/api/businesses/$pendingId")
+        } Then {
+            statusCode(200)
+            body("statusCode", equalTo("PENDING"))
         }
     }
 

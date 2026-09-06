@@ -1,5 +1,6 @@
 package com.sorsix.pawconnect.repository
 
+import com.sorsix.pawconnect.common.BusinessStatusCodes
 import com.sorsix.pawconnect.domain.Business
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -12,13 +13,33 @@ interface BusinessRepository :
     JpaRepository<Business, Long>,
     JpaSpecificationExecutor<Business> {
     @Query(
-        "SELECT b FROM Business b JOIN FETCH b.type JOIN FETCH b.municipality LEFT JOIN FETCH b.owner LEFT JOIN FETCH b.photos WHERE b.id = :id",
+        "SELECT b FROM Business b JOIN FETCH b.type JOIN FETCH b.municipality JOIN FETCH b.status LEFT JOIN FETCH b.owner LEFT JOIN FETCH b.photos WHERE b.id = :id",
     )
     fun findByIdWithAssociations(
         @Param("id") id: Long,
     ): Business?
 
-    @Query("SELECT b FROM Business b JOIN FETCH b.municipality WHERE b.addressGeocoded = false AND b.deletedAt IS NULL")
+    @Query(
+        """
+        SELECT DISTINCT b FROM Business b
+        JOIN FETCH b.type JOIN FETCH b.municipality JOIN FETCH b.status LEFT JOIN FETCH b.owner LEFT JOIN FETCH b.photos
+        WHERE (:statusCode IS NULL OR b.status.code = :statusCode)
+        AND b.deletedAt IS NULL
+        """,
+    )
+    fun findAllWithAssociations(
+        @Param("statusCode") statusCode: String?,
+        pageable: Pageable,
+    ): Page<Business>
+
+    @Query(
+        """
+        SELECT b FROM Business b JOIN FETCH b.municipality
+        WHERE b.addressGeocoded = false
+        AND b.status.code = '${BusinessStatusCodes.APPROVED}'
+        AND b.deletedAt IS NULL
+        """,
+    )
     fun findByAddressGeocodedFalseAndDeletedAtIsNull(): List<Business>
 
     @Query(
@@ -27,7 +48,9 @@ interface BusinessRepository :
             FROM businesses b
             JOIN business_types bt ON bt.id = b.type_id
             JOIN municipalities m ON m.id = b.municipality_id
+            JOIN business_statuses bs ON bs.id = b.status_id
             WHERE b.deleted_at IS NULL
+              AND bs.code = '${BusinessStatusCodes.APPROVED}'
               AND b.latitude IS NOT NULL
               AND b.longitude IS NOT NULL
               AND (:typeCode IS NULL OR bt.code = :typeCode)
@@ -52,7 +75,9 @@ interface BusinessRepository :
             FROM businesses b
             JOIN business_types bt ON bt.id = b.type_id
             JOIN municipalities m ON m.id = b.municipality_id
+            JOIN business_statuses bs ON bs.id = b.status_id
             WHERE b.deleted_at IS NULL
+              AND bs.code = '${BusinessStatusCodes.APPROVED}'
               AND b.latitude IS NOT NULL
               AND b.longitude IS NOT NULL
               AND (:typeCode IS NULL OR bt.code = :typeCode)

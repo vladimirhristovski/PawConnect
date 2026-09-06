@@ -1,4 +1,5 @@
 import { Component, inject, input, effect, signal, computed } from '@angular/core';
+import { LowerCasePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { BusinessService } from '../../../core/services/business.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -7,7 +8,7 @@ import { apiErrorMessage } from '../../../core/api-error';
 
 @Component({
   selector: 'app-business-detail',
-  imports: [RouterLink],
+  imports: [RouterLink, LowerCasePipe],
   templateUrl: './business-detail.html',
   styleUrl: './business-detail.css',
 })
@@ -31,6 +32,8 @@ export class BusinessDetail {
     const user = this.auth.currentUser();
     return !!biz && !!user && biz.ownerUsername === user.username;
   });
+
+  isUnapproved = computed(() => this.business()?.statusCode !== 'APPROVED');
 
   remove(): void {
     const biz = this.business();

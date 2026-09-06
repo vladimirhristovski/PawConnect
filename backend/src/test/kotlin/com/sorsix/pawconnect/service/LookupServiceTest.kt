@@ -1,6 +1,7 @@
 package com.sorsix.pawconnect.service
 
 import com.sorsix.pawconnect.domain.ApplicationStatus
+import com.sorsix.pawconnect.domain.BusinessStatus
 import com.sorsix.pawconnect.domain.ListingStatus
 import com.sorsix.pawconnect.domain.PetSpecies
 import com.sorsix.pawconnect.domain.Role
@@ -20,6 +21,7 @@ class LookupServiceTest {
     private val municipalityRepository = mockk<MunicipalityRepository>(relaxed = true)
     private val listingStatusRepository = mockk<ListingStatusRepository>(relaxed = true)
     private val applicationStatusRepository = mockk<ApplicationStatusRepository>(relaxed = true)
+    private val businessStatusRepository = mockk<BusinessStatusRepository>(relaxed = true)
     private val roleRepository = mockk<RoleRepository>(relaxed = true)
 
     private val service =
@@ -32,6 +34,7 @@ class LookupServiceTest {
             municipalityRepository,
             listingStatusRepository,
             applicationStatusRepository,
+            businessStatusRepository,
             roleRepository,
         )
 
@@ -88,6 +91,16 @@ class LookupServiceTest {
         every { applicationStatusRepository.findAll() } returns statuses
 
         val result = service.getAllApplicationStatuses()
+
+        assertEquals(statuses, result)
+    }
+
+    @Test
+    fun `getAllBusinessStatuses delegates to the repository`() {
+        val statuses = listOf(mockk<BusinessStatus>(relaxed = true))
+        every { businessStatusRepository.findAll() } returns statuses
+
+        val result = service.getAllBusinessStatuses()
 
         assertEquals(statuses, result)
     }

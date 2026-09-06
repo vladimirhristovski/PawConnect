@@ -142,5 +142,11 @@ export const routes: Routes = [
         (m) => m.AdminApplications,
       ),
   },
+  {
+    path: 'admin/businesses',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/admin-businesses/admin-businesses').then((m) => m.AdminBusinesses),
+  },
   { path: '**', redirectTo: '' },
 ];

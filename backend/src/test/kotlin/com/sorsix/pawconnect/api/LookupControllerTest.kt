@@ -154,6 +154,17 @@ class LookupControllerTest {
     }
 
     @Test
+    fun `get business statuses returns list`() {
+        When {
+            get("/api/lookups/business-statuses")
+        } Then {
+            statusCode(200)
+            body("size()", greaterThan(0))
+            body("code", hasItem("APPROVED"))
+        }
+    }
+
+    @Test
     fun `get roles returns list`() {
         When {
             get("/api/lookups/roles")

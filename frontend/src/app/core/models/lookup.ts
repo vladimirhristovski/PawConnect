@@ -33,3 +33,7 @@ export interface ApplicationStatus {
   code: string;
   name: string;
 }
+export interface BusinessStatus {
+  code: string;
+  name: string;
+}

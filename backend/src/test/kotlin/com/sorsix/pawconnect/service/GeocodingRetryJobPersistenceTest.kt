@@ -5,6 +5,7 @@ import com.sorsix.pawconnect.common.requireId
 import com.sorsix.pawconnect.domain.Business
 import com.sorsix.pawconnect.domain.Municipality
 import com.sorsix.pawconnect.repository.BusinessRepository
+import com.sorsix.pawconnect.repository.BusinessStatusRepository
 import com.sorsix.pawconnect.repository.BusinessTypeRepository
 import com.sorsix.pawconnect.repository.CityRepository
 import com.sorsix.pawconnect.repository.MunicipalityRepository
@@ -39,6 +40,9 @@ class GeocodingRetryJobPersistenceTest {
     @Autowired
     private lateinit var businessTypeRepository: BusinessTypeRepository
 
+    @Autowired
+    private lateinit var businessStatusRepository: BusinessStatusRepository
+
     @MockitoBean
     private lateinit var geocodingService: GeocodingService
 
@@ -58,6 +62,7 @@ class GeocodingRetryJobPersistenceTest {
                 Municipality(code = "SK-TEST-${System.currentTimeMillis()}", name = "Test Municipality", city = skopje),
             )
         val vet = businessTypeRepository.findByCode("VET")!!
+        val approved = businessStatusRepository.findByCode("APPROVED")!!
         val business =
             businessRepository.save(
                 Business(
@@ -66,6 +71,7 @@ class GeocodingRetryJobPersistenceTest {
                     phone = "070000000",
                     address = "some unresolvable address",
                     municipality = municipality,
+                    status = approved,
                 ),
             )
 
@@ -81,6 +87,38 @@ class GeocodingRetryJobPersistenceTest {
         val reloadedBusiness = businessRepository.findById(business.requireId()).orElseThrow()
         assertEquals(coordinates.latitude, reloadedBusiness.latitude)
         assertEquals(coordinates.longitude, reloadedBusiness.longitude)
+        assertFalse(reloadedBusiness.addressGeocoded)
+    }
+
+    @Test
+    fun `does not geocode a pending business`() {
+        val skopje = cityRepository.findByCode("SK")!!
+        val municipality =
+            municipalityRepository.save(
+                Municipality(code = "SK-TEST2-${System.currentTimeMillis()}", name = "Test Municipality 2", city = skopje),
+            )
+        val vet = businessTypeRepository.findByCode("VET")!!
+        val pending = businessStatusRepository.findByCode("PENDING")!!
+        val business =
+            businessRepository.save(
+                Business(
+                    type = vet,
+                    name = "Unapproved Vet",
+                    phone = "070000000",
+                    address = "some unresolvable address",
+                    municipality = municipality,
+                    status = pending,
+                ),
+            )
+
+        val coordinates = GeoCoordinates(BigDecimal("41.998100"), BigDecimal("21.425400"))
+        whenever(geocodingService.geocode(any())).thenReturn(coordinates)
+
+        job.retryMissingCoordinates()
+
+        val reloadedBusiness = businessRepository.findById(business.requireId()).orElseThrow()
+        assertEquals(null, reloadedBusiness.latitude)
+        assertEquals(null, reloadedBusiness.longitude)
         assertFalse(reloadedBusiness.addressGeocoded)
     }
 }

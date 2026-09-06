@@ -1,0 +1,81 @@
+<div class="page-header">
+  <h2>Businesses</h2>
+</div>
+<nav class="admin-tabs">
+  <a routerLink="/admin/users" routerLinkActive="active">Users</a>
+  <a routerLink="/admin/listings" routerLinkActive="active">Listings</a>
+  <a routerLink="/admin/applications" routerLinkActive="active">Applications</a>
+  <a routerLink="/admin/businesses" routerLinkActive="active">Businesses</a>
+</nav>
+
+<div class="filters card">
+  <label>
+    Status
+    <select [formField]="filterForm.status" (change)="onFilterChange()">
+      <option value="">All</option>
+      @for (s of lookup.businessStatuses(); track s.code) {
+        <option [value]="s.code">{{ s.name }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p>Loading…</p>
+} @else if (loadError(); as err) {
+  <p class="error">{{ err }}</p>
+} @else if (page(); as page) {
+  @if (page.content.length > 0) {
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Owner</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (biz of page.content; track biz.id) {
+          <tr>
+            <td>{{ biz.name }}</td>
+            <td>{{ biz.ownerUsername ?? '—' }}</td>
+            <td>{{ biz.typeName }}</td>
+            <td>
+              <span class="badge">{{ biz.statusName }}</span>
+            </td>
+            <td>
+              <a [routerLink]="['/businesses', biz.id]">View</a>
+              @if (biz.statusCode !== 'APPROVED') {
+                <button [disabled]="actionBusy()" (click)="setStatus(biz.id, 'APPROVED')">
+                  Approve
+                </button>
+              }
+              @if (biz.statusCode !== 'REJECTED') {
+                <button
+                  class="danger"
+                  [disabled]="actionBusy()"
+                  (click)="setStatus(biz.id, 'REJECTED')"
+                >
+                  Reject
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <app-pagination
+      [current]="page.number"
+      [totalPages]="page.totalPages"
+      (pageChange)="goToPage($event)"
+    />
+  } @else {
+    <p class="empty-state">No businesses found.</p>
+  }
+}

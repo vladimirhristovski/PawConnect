@@ -57,9 +57,11 @@ class BusinessController(
     @GetMapping("/{id}")
     fun getBusiness(
         @PathVariable id: Long,
-    ): ResponseEntity<*> =
-        businessService.findBusiness(id)?.let { ResponseEntity.ok(it) }
+    ): ResponseEntity<*> {
+        val currentUser = authService.getCurrentUser()
+        return businessService.findVisibleBusiness(id, currentUser)?.let { ResponseEntity.ok(it) }
             ?: problemResponse(HttpStatus.NOT_FOUND, "Business not found: $id")
+    }
 
     @PutMapping("/{id}")
     fun updateBusiness(

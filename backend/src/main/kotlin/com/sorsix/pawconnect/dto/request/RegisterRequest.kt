@@ -17,4 +17,5 @@ data class RegisterRequest(
     val lastName: String? = null,
     @field:Size(max = 30)
     val phone: String? = null,
+    val businessOwner: Boolean = false,
 )

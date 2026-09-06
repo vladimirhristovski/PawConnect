@@ -10,6 +10,7 @@ import {
   Municipality,
   ListingStatus,
   ApplicationStatus,
+  BusinessStatus,
 } from '../models/lookup';
 import { Role } from '../models/user';
 
@@ -26,6 +27,7 @@ export class LookupService {
   municipalities = signal<Municipality[]>([]);
   listingStatuses = signal<ListingStatus[]>([]);
   applicationStatuses = signal<ApplicationStatus[]>([]);
+  businessStatuses = signal<BusinessStatus[]>([]);
   roles = signal<Role[]>([]);
 
   loadSpecies(): void {
@@ -77,6 +79,11 @@ export class LookupService {
     this.http
       .get<ApplicationStatus[]>(`${this.baseUrl}/application-statuses`)
       .subscribe((data) => this.applicationStatuses.set(data));
+  }
+  loadBusinessStatuses(): void {
+    this.http
+      .get<BusinessStatus[]>(`${this.baseUrl}/business-statuses`)
+      .subscribe((data) => this.businessStatuses.set(data));
   }
   loadRoles(): void {
     this.http.get<Role[]>(`${this.baseUrl}/roles`).subscribe((data) => this.roles.set(data));

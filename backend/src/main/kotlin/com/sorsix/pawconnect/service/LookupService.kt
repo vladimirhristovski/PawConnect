@@ -15,6 +15,7 @@ class LookupService(
     private val municipalityRepository: MunicipalityRepository,
     private val listingStatusRepository: ListingStatusRepository,
     private val applicationStatusRepository: ApplicationStatusRepository,
+    private val businessStatusRepository: BusinessStatusRepository,
     private val roleRepository: RoleRepository,
 ) {
     @Cacheable("species")
@@ -40,6 +41,9 @@ class LookupService(
 
     @Cacheable("applicationStatuses")
     fun getAllApplicationStatuses(): List<ApplicationStatus> = applicationStatusRepository.findAll()
+
+    @Cacheable("businessStatuses")
+    fun getAllBusinessStatuses(): List<BusinessStatus> = businessStatusRepository.findAll()
 
     @Cacheable("roles")
     fun getAllRoles(): List<Role> = roleRepository.findAll()

@@ -42,6 +42,9 @@ class LookupController(
     @GetMapping("/application-statuses")
     fun getApplicationStatuses() = lookupService.getAllApplicationStatuses().map { ApplicationStatusResponse.from(it) }
 
+    @GetMapping("/business-statuses")
+    fun getBusinessStatuses() = lookupService.getAllBusinessStatuses().map { BusinessStatusResponse.from(it) }
+
     @GetMapping("/roles")
     fun getRoles() = lookupService.getAllRoles().map { it.name }
 }

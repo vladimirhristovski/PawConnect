@@ -121,7 +121,8 @@ class ListingControllerTest {
                     "email": "$email",
                     "password": "Password1!",
                     "firstName": "Listing",
-                    "lastName": "Owner"
+                    "lastName": "Owner",
+                    "businessOwner": true
                 }
                 """.trimIndent(),
             )

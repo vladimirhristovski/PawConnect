@@ -18,6 +18,11 @@
     <div class="info">
       <h2>{{ biz.name }}</h2>
       <span class="badge">{{ biz.typeName }}</span>
+      @if (isUnapproved()) {
+        <p class="error">
+          This business is {{ biz.statusName | lowercase }} and not visible to the public yet.
+        </p>
+      }
       @if (biz.description) {
         <p>{{ biz.description }}</p>
       }

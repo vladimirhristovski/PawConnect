@@ -64,3 +64,13 @@ sealed interface RemoveBusinessPhotoResult {
         val message: String,
     ) : RemoveBusinessPhotoResult
 }
+
+sealed interface SetBusinessStatusResult {
+    data class Success(
+        val business: BusinessResponse,
+    ) : SetBusinessStatusResult
+
+    data class NotFound(
+        val message: String,
+    ) : SetBusinessStatusResult
+}

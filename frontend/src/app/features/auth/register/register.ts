@@ -31,6 +31,7 @@ export class Register {
     firstName: '',
     lastName: '',
     phone: '',
+    businessOwner: false,
   });
   error = signal<string | null>(null);
   success = signal(false);
@@ -77,4 +78,5 @@ interface RegisterForm {
   firstName: string;
   lastName: string;
   phone: string;
+  businessOwner: boolean;
 }

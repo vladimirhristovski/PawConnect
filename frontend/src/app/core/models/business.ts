@@ -1,3 +1,5 @@
+export type BusinessStatusCode = 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export interface Business {
   id: number;
   typeCode: string;
@@ -10,6 +12,8 @@ export interface Business {
   municipalityCode: string;
   municipalityName: string;
   ownerUsername: string | null;
+  statusCode: BusinessStatusCode;
+  statusName: string;
   latitude: number | null;
   longitude: number | null;
   photos: BusinessPhoto[];
