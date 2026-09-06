@@ -566,6 +566,7 @@ class ListingServiceTest {
                 false,
                 BigDecimal("10"),
                 BigDecimal("100"),
+                "%bela%",
                 pageable,
             )
         } returns PageImpl(emptyList())
@@ -582,6 +583,7 @@ class ListingServiceTest {
             false,
             BigDecimal("10"),
             BigDecimal("100"),
+            "bela",
             pageable,
         )
 
@@ -598,6 +600,7 @@ class ListingServiceTest {
                 false,
                 BigDecimal("10"),
                 BigDecimal("100"),
+                "%bela%",
                 pageable,
             )
         }

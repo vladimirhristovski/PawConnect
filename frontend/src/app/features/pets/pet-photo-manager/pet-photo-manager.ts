@@ -6,10 +6,11 @@ import { PetService } from '../../../core/services/pet.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { Gender, Pet, Size, UpdatePetRequest } from '../../../core/models/pet';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 @Component({
   selector: 'app-pet-photo-manager',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, FormFeedback],
   templateUrl: './pet-photo-manager.html',
   styleUrl: './pet-photo-manager.css',
 })
@@ -36,7 +37,7 @@ export class PetPhotoManager {
     goodWithOtherPets: false,
   });
   breedCodes = signal<string[]>([]);
-  saveSuccess = signal(false);
+  saveSuccess = signal<string | null>(null);
   saveError = signal<string | null>(null);
 
   uploading = signal(false);
@@ -55,7 +56,7 @@ export class PetPhotoManager {
       submission: {
         action: async (form) => {
           this.saveError.set(null);
-          this.saveSuccess.set(false);
+          this.saveSuccess.set(null);
           const value = form().value();
           const payload: UpdatePetRequest = {
             name: value.name,
@@ -75,7 +76,7 @@ export class PetPhotoManager {
               this.petService.update(Number(this.id()), payload),
             );
             this.applyPet(updated);
-            this.saveSuccess.set(true);
+            this.saveSuccess.set('Saved.');
           } catch (err) {
             this.saveError.set(apiErrorMessage(err, 'Could not save pet details.'));
           }

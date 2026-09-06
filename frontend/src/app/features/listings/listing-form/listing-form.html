@@ -85,9 +85,7 @@
       @if (uploading()) {
         <p>Uploading…</p>
       }
-      @if (uploadError()) {
-        <p class="error">{{ uploadError() }}</p>
-      }
+      <app-form-feedback [error]="uploadError()" />
       @if (stagedPhotos().length > 0) {
         <div class="photo-strip">
           @for (photo of stagedPhotos(); track photo.url) {
@@ -210,9 +208,7 @@
     @if (formModel().latitude != null || formModel().longitude != null) {
       <button type="button" class="link-btn" (click)="clearLocation()">Clear</button>
     }
-    @if (locationError()) {
-      <p class="error">{{ locationError() }}</p>
-    }
+    <app-form-feedback [error]="locationError()" />
 
     @if (!isEdit()) {
       <label class="checkbox"
@@ -222,9 +218,7 @@
     }
   </fieldset>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
+  <app-form-feedback [error]="error()" />
   <button type="submit" [disabled]="!listingForm().valid() || listingForm().submitting()">
     {{ listingForm().submitting() ? 'Saving…' : isEdit() ? 'Save changes' : 'Create listing' }}
   </button>

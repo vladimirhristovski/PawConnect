@@ -71,12 +71,7 @@
       ><input type="checkbox" [formField]="registerForm.businessOwner" /> Register as a business
       owner (lets you list a business, pending admin approval)</label
     >
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
-    @if (success()) {
-      <p class="success">Account created — you can log in now.</p>
-    }
+    <app-form-feedback [error]="error()" [success]="success()" />
     <button
       type="submit"
       [disabled]="!registerForm().valid() || registerForm().submitting() || success()"

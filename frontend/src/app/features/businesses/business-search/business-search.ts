@@ -1,8 +1,8 @@
 import { Component, inject, signal, computed, linkedSignal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, map, tap, switchMap, catchError } from 'rxjs';
+import { EMPTY, map, tap, switchMap, catchError, debounceTime, distinctUntilChanged } from 'rxjs';
 import { BusinessService } from '../../../core/services/business.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -23,6 +23,7 @@ import { DistanceLabelPipe } from '../../../shared/pipes/distance-label.pipe';
 const DEFAULT_FILTERS: BusinessSearchParams = { page: 0, size: 12 };
 
 const FILTER_SCHEMA: ParamSchema<BusinessSearchParams> = {
+  q: 'string',
   typeCode: 'string',
   municipalityCode: 'string',
   lat: 'number',
@@ -34,6 +35,7 @@ const FILTER_SCHEMA: ParamSchema<BusinessSearchParams> = {
 
 function toFilterForm(filters: BusinessSearchParams): BusinessFilterForm {
   return {
+    q: filters.q ?? '',
     typeCode: filters.typeCode ?? '',
     municipalityCode: filters.municipalityCode ?? '',
     radiusKm: filters.radiusKm ?? null,
@@ -102,6 +104,17 @@ export class BusinessSearch {
   constructor() {
     this.lookup.loadBusinessTypes();
     this.lookup.loadMunicipalities();
+
+    toObservable(computed(() => this.filterModel().q))
+      .pipe(
+        map((q) => q.trim()),
+        debounceTime(400),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((q) => {
+        if (q !== (this.currentFilters().q ?? '')) this.search();
+      });
   }
 
   search(): void {
@@ -156,6 +169,7 @@ export class BusinessSearch {
     const f = this.filterModel();
     const current = this.currentFilters();
     return {
+      q: f.q.trim() || undefined,
       typeCode: f.typeCode || undefined,
       municipalityCode: f.municipalityCode || undefined,
       lat: current.lat,
@@ -172,6 +186,7 @@ export class BusinessSearch {
 }
 
 interface BusinessFilterForm {
+  q: string;
   typeCode: string;
   municipalityCode: string;
   radiusKm: number | null;

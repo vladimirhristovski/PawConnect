@@ -84,12 +84,7 @@
         </select>
       </label>
 
-      @if (saveError()) {
-        <p class="error">{{ saveError() }}</p>
-      }
-      @if (saveSuccess()) {
-        <p class="success">Saved.</p>
-      }
+      <app-form-feedback [error]="saveError()" [success]="saveSuccess()" />
 
       <button type="submit" [disabled]="!detailsForm().valid() || detailsForm().submitting()">
         @if (detailsForm().submitting()) {
@@ -108,9 +103,7 @@
       @if (uploading()) {
         <p>Uploading…</p>
       }
-      @if (photoError()) {
-        <p class="error">{{ photoError() }}</p>
-      }
+      <app-form-feedback [error]="photoError()" />
 
       <div class="photo-grid">
         @for (photo of biz.photos; track photo.id) {

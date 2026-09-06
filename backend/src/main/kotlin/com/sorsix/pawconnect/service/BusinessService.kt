@@ -2,6 +2,7 @@ package com.sorsix.pawconnect.service
 
 import com.sorsix.pawconnect.common.BusinessStatusCodes
 import com.sorsix.pawconnect.common.denialReason
+import com.sorsix.pawconnect.common.likePattern
 import com.sorsix.pawconnect.common.normalizePrimaryPhoto
 import com.sorsix.pawconnect.common.requireByCode
 import com.sorsix.pawconnect.domain.Business
@@ -113,6 +114,7 @@ class BusinessService(
     fun searchBusinesses(
         typeCode: String?,
         municipalityCode: String?,
+        q: String?,
         pageable: Pageable,
     ): Page<BusinessResponse> {
         var spec =
@@ -129,6 +131,12 @@ class BusinessService(
             spec =
                 spec.and { root, _, cb ->
                     cb.equal(root.get<Municipality>("municipality").get<String>("code"), code)
+                }
+        }
+        likePattern(q)?.let { pattern ->
+            spec =
+                spec.and { root, _, cb ->
+                    cb.like(cb.lower(root.get<String>("name")), pattern)
                 }
         }
         val page = businessRepository.findAll(spec, pageable)
@@ -165,6 +173,7 @@ class BusinessService(
         radiusKm: Double,
         typeCode: String?,
         municipalityCode: String?,
+        q: String?,
         pageable: Pageable,
     ): Page<BusinessResponse> {
         val page =
@@ -174,6 +183,7 @@ class BusinessService(
                 radiusKm,
                 typeCode,
                 municipalityCode,
+                likePattern(q),
                 pageable,
             )
         return page.map { BusinessResponse.from(it) }

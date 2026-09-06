@@ -1152,4 +1152,55 @@ class ListingControllerTest {
             body("content.find { it.id == $listingId }.adoptionFee", equalTo(100.0f))
         }
     }
+
+    @Test
+    fun `search listings with name filter matches pet name case-insensitively`() {
+        val matchId = createListing(ownerToken, petName = "Zorro", draft = false)
+        val otherId = createListing(ownerToken, petName = "Different", draft = false)
+
+        Given {
+            queryParam("q", "zorr")
+            queryParam("size", 20)
+        } When {
+            get("/api/listings")
+        } Then {
+            statusCode(200)
+            body("content*.id", hasItem(matchId.toInt()))
+            body("content*.id", not(hasItem(otherId.toInt())))
+        }
+    }
+
+    @Test
+    fun `search listings near location filters by name`() {
+        val matchId =
+            createListing(
+                ownerToken,
+                petName = "NearbyZorro",
+                draft = false,
+                latitude = "42.0".toBigDecimal(),
+                longitude = "21.4".toBigDecimal(),
+            )
+        val otherId =
+            createListing(
+                ownerToken,
+                petName = "NearbyDifferent",
+                draft = false,
+                latitude = "42.0".toBigDecimal(),
+                longitude = "21.4".toBigDecimal(),
+            )
+
+        Given {
+            queryParam("lat", "42.0")
+            queryParam("lng", "21.4")
+            queryParam("radiusKm", "10")
+            queryParam("q", "zorro")
+            queryParam("size", 20)
+        } When {
+            get("/api/listings")
+        } Then {
+            statusCode(200)
+            body("content*.id", hasItem(matchId.toInt()))
+            body("content*.id", not(hasItem(otherId.toInt())))
+        }
+    }
 }

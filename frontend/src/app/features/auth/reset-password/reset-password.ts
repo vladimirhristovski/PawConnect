@@ -4,10 +4,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, FormFeedback],
   templateUrl: './reset-password.html',
   styleUrl: './reset-password.css',
 })
@@ -20,7 +21,7 @@ export class ResetPassword {
   token = this.route.snapshot.queryParamMap.get('token') ?? '';
   resetModel = signal({ newPassword: '' });
   error = signal<string | null>(null);
-  success = signal(false);
+  success = signal<string | null>(null);
 
   resetForm = form(
     this.resetModel,
@@ -34,7 +35,7 @@ export class ResetPassword {
           this.error.set(null);
           try {
             await firstValueFrom(this.auth.resetPassword(this.token, form().value().newPassword));
-            this.success.set(true);
+            this.success.set('Password reset. You can log in now.');
             const timeoutId = setTimeout(() => this.router.navigate(['/login']), 1200);
             this.destroyRef.onDestroy(() => clearTimeout(timeoutId));
           } catch (err) {

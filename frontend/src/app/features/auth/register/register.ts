@@ -12,10 +12,11 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 @Component({
   selector: 'app-register',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, FormFeedback],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
@@ -34,7 +35,7 @@ export class Register {
     businessOwner: false,
   });
   error = signal<string | null>(null);
-  success = signal(false);
+  success = signal<string | null>(null);
 
   registerForm = form(
     this.registerModel,
@@ -58,7 +59,7 @@ export class Register {
           this.error.set(null);
           try {
             await firstValueFrom(this.auth.register(form().value()));
-            this.success.set(true);
+            this.success.set('Account created — you can log in now.');
             const timeoutId = setTimeout(() => this.router.navigate(['/login']), 1200);
             this.destroyRef.onDestroy(() => clearTimeout(timeoutId));
           } catch (err) {

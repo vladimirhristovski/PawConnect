@@ -9,6 +9,10 @@
   <aside class="filters card">
     <h3>Filters</h3>
     <label
+      >Search
+      <input type="search" [formField]="filterForm.q" placeholder="Business name" />
+    </label>
+    <label
       >Type
       <select [formField]="filterForm.typeCode" (change)="onFilterChange()">
         <option value="">Any</option>

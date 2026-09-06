@@ -27,6 +27,19 @@ services:
     volumes:
       - pawconnect_azurite:/data
 
+  pet-matcher:
+    build: ../pet-matcher
+    container_name: pawconnect-pet-matcher
+    restart: unless-stopped
+    ports:
+      - "${PET_MATCHER_PORT:-8000}:8000"
+    environment:
+      OLLAMA_HOST: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-60}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   pawconnect_pgdata:
   pawconnect_azurite:

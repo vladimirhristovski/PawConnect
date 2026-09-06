@@ -171,8 +171,9 @@ class BusinessControllerTest {
         municipality: String = municipalityCode,
         latitude: BigDecimal? = null,
         longitude: BigDecimal? = null,
+        name: String = "Business_${System.nanoTime()}",
     ): Long {
-        val name = "Business_${System.nanoTime()}"
+        val email = "business_${System.nanoTime()}@test.com"
         val locationFields =
             if (latitude != null && longitude != null) {
                 """, "latitude": $latitude, "longitude": $longitude"""
@@ -187,7 +188,7 @@ class BusinessControllerTest {
                 "municipalityCode": "$municipality",
                 "address": "1 Test St",
                 "phone": "123456789",
-                "email": "$name@test.com",
+                "email": "$email",
                 "description": "desc"
                 $locationFields
             }
@@ -502,6 +503,55 @@ class BusinessControllerTest {
                 "content.every { it.typeCode == '$businessTypeCode' && it.municipalityCode == '$municipalityCode' }",
                 equalTo(true),
             )
+        }
+    }
+
+    @Test
+    fun `search businesses with name filter matches name case-insensitively`() {
+        val matchId = createBusiness(ownerToken, name = "Zorro Grooming Salon")
+        val otherId = createBusiness(ownerToken, name = "Different Pet Clinic")
+
+        Given {
+            queryParam("q", "zorro")
+            queryParam("size", 20)
+        } When {
+            get("/api/businesses")
+        } Then {
+            statusCode(200)
+            body("content*.id", hasItem(matchId.toInt()))
+            body("content*.id", not(hasItem(otherId.toInt())))
+        }
+    }
+
+    @Test
+    fun `search businesses near location filters by name`() {
+        val matchId =
+            createBusiness(
+                ownerToken,
+                latitude = "42.0000".toBigDecimal(),
+                longitude = "21.4000".toBigDecimal(),
+                name = "Nearby Zorro Vet",
+            )
+        val otherId =
+            createBusiness(
+                ownerToken,
+                latitude = "42.0000".toBigDecimal(),
+                longitude = "21.4000".toBigDecimal(),
+                name = "Nearby Other Vet",
+            )
+
+        Given {
+            queryParam("lat", "42.0")
+            queryParam("lng", "21.4")
+            queryParam("radiusKm", "10")
+            queryParam("q", "zorro")
+            queryParam("size", 20)
+        } When {
+            get("/api/businesses")
+        } Then {
+            statusCode(200)
+            body("content*.id", hasItem(matchId.toInt()))
+            body("content*.id", not(hasItem(otherId.toInt())))
         }
     }
 

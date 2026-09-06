@@ -22,6 +22,7 @@ import { Coordinates } from '../../../core/models/coordinates';
 import { getCurrentPosition } from '../../../shared/geo/geo-utils';
 import { MapPicker } from '../../../shared/map-picker/map-picker';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 const UPLOAD_CONCURRENCY = 3;
 
@@ -41,7 +42,7 @@ const EMPTY_BUSINESS_FORM: BusinessFormModel = {
 
 @Component({
   selector: 'app-business-form',
-  imports: [FormField, FormRoot, RouterLink, MapPicker],
+  imports: [FormField, FormRoot, RouterLink, MapPicker, FormFeedback],
   templateUrl: './business-form.html',
   styleUrl: './business-form.css',
 })

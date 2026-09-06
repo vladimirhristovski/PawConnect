@@ -60,6 +60,7 @@ export interface UpdateListingRequest {
 }
 
 export interface ListingSearchParams {
+  q?: string;
   speciesCode?: string;
   municipalityCode?: string;
   petSize?: Size;

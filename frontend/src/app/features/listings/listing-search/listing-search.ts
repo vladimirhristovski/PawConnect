@@ -1,9 +1,9 @@
 import { Component, inject, signal, computed, linkedSignal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, map, tap, switchMap, catchError } from 'rxjs';
+import { EMPTY, map, tap, switchMap, catchError, debounceTime, distinctUntilChanged } from 'rxjs';
 import { ListingService } from '../../../core/services/listing.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { Pagination } from '../../../shared/pagination/pagination';
@@ -24,6 +24,7 @@ import {
 const DEFAULT_FILTERS: ListingSearchParams = { page: 0, size: 12 };
 
 const FILTER_SCHEMA: ParamSchema<ListingSearchParams> = {
+  q: 'string',
   speciesCode: 'string',
   municipalityCode: 'string',
   petSize: 'string',
@@ -41,6 +42,7 @@ const FILTER_SCHEMA: ParamSchema<ListingSearchParams> = {
 
 function toFilterForm(filters: ListingSearchParams): ListingFilterForm {
   return {
+    q: filters.q ?? '',
     speciesCode: filters.speciesCode ?? '',
     municipalityCode: filters.municipalityCode ?? '',
     petSize: filters.petSize ?? '',
@@ -115,6 +117,17 @@ export class ListingSearch {
   constructor() {
     this.lookup.loadSpecies();
     this.lookup.loadMunicipalities();
+
+    toObservable(computed(() => this.filterModel().q))
+      .pipe(
+        map((q) => q.trim()),
+        debounceTime(400),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((q) => {
+        if (q !== (this.currentFilters().q ?? '')) this.search();
+      });
   }
 
   search(): void {
@@ -184,6 +197,7 @@ export class ListingSearch {
     const f = this.filterModel();
     const current = this.currentFilters();
     return {
+      q: f.q.trim() || undefined,
       speciesCode: f.speciesCode || undefined,
       municipalityCode: f.municipalityCode || undefined,
       petSize: f.petSize || undefined,
@@ -206,6 +220,7 @@ export class ListingSearch {
 }
 
 interface ListingFilterForm {
+  q: string;
   speciesCode: string;
   municipalityCode: string;
   petSize: Size | '';

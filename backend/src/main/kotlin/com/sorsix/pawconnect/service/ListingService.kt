@@ -146,6 +146,7 @@ class ListingService(
         goodWithOtherPets: Boolean?,
         minFee: BigDecimal?,
         maxFee: BigDecimal?,
+        q: String?,
         pageable: Pageable,
     ): Page<Listing> =
         listingRepository.searchListings(
@@ -157,6 +158,7 @@ class ListingService(
             goodWithOtherPets,
             minFee,
             maxFee,
+            likePattern(q),
             pageable,
         )
 
@@ -173,6 +175,7 @@ class ListingService(
         goodWithOtherPets: Boolean?,
         minFee: BigDecimal?,
         maxFee: BigDecimal?,
+        q: String?,
         pageable: Pageable,
     ): Page<ListingSummaryResponse> {
         val page =
@@ -188,6 +191,7 @@ class ListingService(
                 goodWithOtherPets,
                 minFee,
                 maxFee,
+                likePattern(q),
                 pageable,
             )
         return page.map { ListingSummaryResponse.from(it) }

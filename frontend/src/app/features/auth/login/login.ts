@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 @Component({
   selector: 'app-login',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, FormFeedback],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })

@@ -51,6 +51,7 @@ class ListingController(
         @RequestParam(required = false) goodWithOtherPets: Boolean?,
         @RequestParam(required = false) minFee: BigDecimal?,
         @RequestParam(required = false) maxFee: BigDecimal?,
+        @RequestParam(required = false) q: String?,
         @RequestParam(required = false) lat: BigDecimal?,
         @RequestParam(required = false) lng: BigDecimal?,
         @RequestParam(required = false) radiusKm: Double?,
@@ -69,6 +70,7 @@ class ListingController(
                 goodWithOtherPets,
                 minFee,
                 maxFee,
+                q,
                 pageable,
             )
         }
@@ -82,6 +84,7 @@ class ListingController(
                 goodWithOtherPets,
                 minFee,
                 maxFee,
+                q,
                 pageable,
             )
         return page.map { ListingSummaryResponse.from(it) }

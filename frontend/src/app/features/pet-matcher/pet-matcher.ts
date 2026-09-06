@@ -3,10 +3,11 @@ import { DecimalPipe } from '@angular/common';
 import { PetMatcherService } from '../../core/services/pet-matcher.service';
 import { PetMatcherResponse } from '../../core/models/pet-matcher';
 import { apiErrorMessage } from '../../core/api-error';
+import { FormFeedback } from '../../shared/ui/form-feedback/form-feedback';
 
 @Component({
   selector: 'app-pet-matcher',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, FormFeedback],
   templateUrl: './pet-matcher.html',
   styleUrl: './pet-matcher.css',
 })

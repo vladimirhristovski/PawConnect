@@ -259,7 +259,7 @@ class BusinessServiceTest {
         val page = PageImpl(listOf(business))
         every { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) } returns page
 
-        val result = service.searchBusinesses(null, null, pageable)
+        val result = service.searchBusinesses(null, null, null, pageable)
         assertEquals(1, result.totalElements)
         assertEquals(1L, result.content[0].id)
         verify { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) }
@@ -272,7 +272,7 @@ class BusinessServiceTest {
         val page = PageImpl(listOf(business))
         every { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) } returns page
 
-        val result = service.searchBusinesses("SHELTER", null, pageable)
+        val result = service.searchBusinesses("SHELTER", null, null, pageable)
         assertEquals(1, result.totalElements)
         verify { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) }
     }
@@ -284,7 +284,7 @@ class BusinessServiceTest {
         val page = PageImpl(listOf(business))
         every { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) } returns page
 
-        service.searchBusinesses(null, "SK-CENTAR", pageable)
+        service.searchBusinesses(null, "SK-CENTAR", null, pageable)
         verify { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) }
     }
 
@@ -295,7 +295,7 @@ class BusinessServiceTest {
         val page = PageImpl(listOf(business))
         every { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) } returns page
 
-        service.searchBusinesses("SHELTER", "SK-CENTAR", pageable)
+        service.searchBusinesses("SHELTER", "SK-CENTAR", null, pageable)
         verify { businessRepository.findAll(any<Specification<Business>>(), eq(pageable)) }
     }
 
@@ -304,7 +304,7 @@ class BusinessServiceTest {
         val pageable = PageRequest.of(0, 10)
         val business = mockBusiness(id = 7L)
         val page = PageImpl(listOf(business))
-        every { businessRepository.findNearby(42.0, 21.4, 10.0, "VET", "SK-CENTAR", pageable) } returns page
+        every { businessRepository.findNearby(42.0, 21.4, 10.0, "VET", "SK-CENTAR", null, pageable) } returns page
 
         val result =
             service.searchNearby(
@@ -313,12 +313,13 @@ class BusinessServiceTest {
                 10.0,
                 "VET",
                 "SK-CENTAR",
+                null,
                 pageable,
             )
 
         assertEquals(1, result.totalElements)
         assertEquals(7L, result.content[0].id)
-        verify { businessRepository.findNearby(42.0, 21.4, 10.0, "VET", "SK-CENTAR", pageable) }
+        verify { businessRepository.findNearby(42.0, 21.4, 10.0, "VET", "SK-CENTAR", null, pageable) }
     }
 
     @Test

@@ -23,9 +23,7 @@
         </div>
       }
     </label>
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
+    <app-form-feedback [error]="error()" />
     <button type="submit" [disabled]="!loginForm().valid() || loginForm().submitting()">
       @if (loginForm().submitting()) {
         Logging in…

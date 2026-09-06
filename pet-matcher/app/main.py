@@ -52,7 +52,7 @@ async def recommend(payload: RecommendRequest):
     extraction_method = "llm"
     try:
         logger.info("Attempting LLM trait extraction...")
-        traits = await extract_traits_llm(prompt)
+        traits = await extract_traits_llm(prompt, timeout=settings.ollama_timeout)
     except LLMExtractionError as e:
         logger.warning(f"LLM extraction failed, falling back to regex: {e}")
         traits = extract_traits_fallback(prompt)

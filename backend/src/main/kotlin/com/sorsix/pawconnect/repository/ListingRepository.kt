@@ -69,6 +69,11 @@ interface ListingRepository : JpaRepository<Listing, Long> {
     AND (:goodWithOtherPets IS NULL OR p.goodWithOtherPets = :goodWithOtherPets)
     AND (:minFee IS NULL OR l.adoptionFee >= :minFee)
     AND (:maxFee IS NULL OR l.adoptionFee <= :maxFee)
+    AND (
+        :namePattern IS NULL
+        OR LOWER(p.name) LIKE :namePattern
+        OR LOWER(l.title) LIKE :namePattern
+    )
     """,
     )
     fun searchListings(
@@ -80,6 +85,7 @@ interface ListingRepository : JpaRepository<Listing, Long> {
         @Param("goodWithOtherPets") goodWithOtherPets: Boolean?,
         @Param("minFee") minFee: BigDecimal?,
         @Param("maxFee") maxFee: BigDecimal?,
+        @Param("namePattern") namePattern: String?,
         pageable: Pageable,
     ): Page<Listing>
 
@@ -130,6 +136,11 @@ interface ListingRepository : JpaRepository<Listing, Long> {
               AND (:goodWithOtherPets IS NULL OR p.good_with_other_pets = :goodWithOtherPets)
               AND (CAST(:minFee AS numeric) IS NULL OR l.adoption_fee >= :minFee)
               AND (CAST(:maxFee AS numeric) IS NULL OR l.adoption_fee <= :maxFee)
+              AND (
+                    :namePattern IS NULL
+                    OR p.name ILIKE :namePattern
+                    OR l.title ILIKE :namePattern
+                  )
               AND 6371 * acos(
                     LEAST(1.0, GREATEST(-1.0,
                       cos(radians(CAST(:lat AS double precision))) * cos(radians(CAST(l.latitude AS double precision))) *
@@ -164,6 +175,11 @@ interface ListingRepository : JpaRepository<Listing, Long> {
               AND (:goodWithOtherPets IS NULL OR p.good_with_other_pets = :goodWithOtherPets)
               AND (CAST(:minFee AS numeric) IS NULL OR l.adoption_fee >= :minFee)
               AND (CAST(:maxFee AS numeric) IS NULL OR l.adoption_fee <= :maxFee)
+              AND (
+                    :namePattern IS NULL
+                    OR p.name ILIKE :namePattern
+                    OR l.title ILIKE :namePattern
+                  )
               AND 6371 * acos(
                     LEAST(1.0, GREATEST(-1.0,
                       cos(radians(CAST(:lat AS double precision))) * cos(radians(CAST(l.latitude AS double precision))) *
@@ -186,6 +202,7 @@ interface ListingRepository : JpaRepository<Listing, Long> {
         @Param("goodWithOtherPets") goodWithOtherPets: Boolean?,
         @Param("minFee") minFee: BigDecimal?,
         @Param("maxFee") maxFee: BigDecimal?,
+        @Param("namePattern") namePattern: String?,
         pageable: Pageable,
     ): Page<Listing>
 }

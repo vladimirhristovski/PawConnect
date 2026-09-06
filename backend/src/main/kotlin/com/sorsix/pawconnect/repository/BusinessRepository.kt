@@ -55,6 +55,7 @@ interface BusinessRepository :
               AND b.longitude IS NOT NULL
               AND (:typeCode IS NULL OR bt.code = :typeCode)
               AND (:municipalityCode IS NULL OR m.code = :municipalityCode)
+              AND (:namePattern IS NULL OR b.name ILIKE :namePattern)
               AND 6371 * acos(
                     LEAST(1.0, GREATEST(-1.0,
                       cos(radians(CAST(:lat AS double precision))) * cos(radians(CAST(b.latitude AS double precision))) *
@@ -82,6 +83,7 @@ interface BusinessRepository :
               AND b.longitude IS NOT NULL
               AND (:typeCode IS NULL OR bt.code = :typeCode)
               AND (:municipalityCode IS NULL OR m.code = :municipalityCode)
+              AND (:namePattern IS NULL OR b.name ILIKE :namePattern)
               AND 6371 * acos(
                     LEAST(1.0, GREATEST(-1.0,
                       cos(radians(CAST(:lat AS double precision))) * cos(radians(CAST(b.latitude AS double precision))) *
@@ -98,6 +100,7 @@ interface BusinessRepository :
         @Param("radiusKm") radiusKm: Double,
         @Param("typeCode") typeCode: String?,
         @Param("municipalityCode") municipalityCode: String?,
+        @Param("namePattern") namePattern: String?,
         pageable: Pageable,
     ): Page<Business>
 }

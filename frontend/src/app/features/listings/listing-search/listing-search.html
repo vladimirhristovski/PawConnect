@@ -6,6 +6,10 @@
   <aside class="filters card">
     <h3>Filters</h3>
     <label
+      >Search
+      <input type="search" [formField]="filterForm.q" placeholder="Name or title" />
+    </label>
+    <label
       >Species
       <select [formField]="filterForm.speciesCode" (change)="onFilterChange()">
         <option value="">Any</option>

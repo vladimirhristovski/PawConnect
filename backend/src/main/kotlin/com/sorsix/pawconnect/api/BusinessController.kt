@@ -43,15 +43,16 @@ class BusinessController(
     fun searchBusinesses(
         @RequestParam(required = false) typeCode: String?,
         @RequestParam(required = false) municipalityCode: String?,
+        @RequestParam(required = false) q: String?,
         @RequestParam(required = false) lat: BigDecimal?,
         @RequestParam(required = false) lng: BigDecimal?,
         @RequestParam(required = false) radiusKm: Double?,
         pageable: Pageable,
     ): Page<BusinessResponse> {
         resolveNearbySearch(lat, lng, radiusKm)?.let {
-            return businessService.searchNearby(it.lat, it.lng, it.radiusKm, typeCode, municipalityCode, pageable)
+            return businessService.searchNearby(it.lat, it.lng, it.radiusKm, typeCode, municipalityCode, q, pageable)
         }
-        return businessService.searchBusinesses(typeCode, municipalityCode, pageable)
+        return businessService.searchBusinesses(typeCode, municipalityCode, q, pageable)
     }
 
     @GetMapping("/{id}")

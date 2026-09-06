@@ -20,6 +20,7 @@ import { Coordinates } from '../../../core/models/coordinates';
 import { getCurrentPosition } from '../../../shared/geo/geo-utils';
 import { MapPicker } from '../../../shared/map-picker/map-picker';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 const UPLOAD_CONCURRENCY = 3;
 
@@ -49,7 +50,7 @@ const EMPTY_LISTING_FORM: ListingFormModel = {
 
 @Component({
   selector: 'app-listing-form',
-  imports: [FormField, FormRoot, MapPicker],
+  imports: [FormField, FormRoot, MapPicker, FormFeedback],
   templateUrl: './listing-form.html',
   styleUrl: './listing-form.css',
 })

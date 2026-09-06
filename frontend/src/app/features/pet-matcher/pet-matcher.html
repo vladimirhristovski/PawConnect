@@ -17,9 +17,7 @@
       (input)="prompt.set($any($event.target).value)"
     ></textarea>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
+    <app-form-feedback [error]="error()" />
 
     <button (click)="submit()" [disabled]="loading()">
       @if (loading()) {

@@ -6,10 +6,11 @@ import { BusinessService } from '../../../core/services/business.service';
 import { LookupService } from '../../../core/services/lookup.service';
 import { Business, UpdateBusinessRequest } from '../../../core/models/business';
 import { apiErrorMessage } from '../../../core/api-error';
+import { FormFeedback } from '../../../shared/ui/form-feedback/form-feedback';
 
 @Component({
   selector: 'app-business-photo-manager',
-  imports: [FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, RouterLink, FormFeedback],
   templateUrl: './business-photo-manager.html',
   styleUrl: './business-photo-manager.css',
 })
@@ -32,7 +33,7 @@ export class BusinessPhotoManager {
     address: '',
     municipalityCode: '',
   });
-  saveSuccess = signal(false);
+  saveSuccess = signal<string | null>(null);
   saveError = signal<string | null>(null);
 
   uploading = signal(false);
@@ -53,7 +54,7 @@ export class BusinessPhotoManager {
       submission: {
         action: async (form) => {
           this.saveError.set(null);
-          this.saveSuccess.set(false);
+          this.saveSuccess.set(null);
           const value = form().value();
           const payload: UpdateBusinessRequest = {
             typeCode: value.typeCode,
@@ -69,7 +70,7 @@ export class BusinessPhotoManager {
               this.businessService.update(Number(this.id()), payload),
             );
             this.applyBusiness(updated);
-            this.saveSuccess.set(true);
+            this.saveSuccess.set('Saved.');
           } catch (err) {
             this.saveError.set(apiErrorMessage(err, 'Could not save business details.'));
           }

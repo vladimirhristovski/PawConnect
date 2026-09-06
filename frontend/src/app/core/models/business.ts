@@ -45,6 +45,7 @@ export interface UpdateBusinessRequest {
 }
 
 export interface BusinessSearchParams {
+  q?: string;
   typeCode?: string;
   municipalityCode?: string;
   lat?: number;
