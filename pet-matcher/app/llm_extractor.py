@@ -12,7 +12,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.1:8b")
 
 SYSTEM_PROMPT = """You extract detailed pet-owner traits from a user's message.
 Respond ONLY with a JSON object matching exactly this schema, no other text:
@@ -66,7 +66,33 @@ BOOL_FIELDS = {"has_yard", "has_kids", "allergies", "other_pets"}
 
 VALID_SPECIES = {"DOG", "CAT", "RABBIT", "BIRD", "REPTILE", "SMALL_MAMMAL"}
 
+ENUM_FIELDS = {
+    "dwelling": {"apartment", "house"},
+    "dwelling_size": {"small", "medium", "large"},
+    "kids_ages": {"toddlers", "young", "teenagers"},
+    "maintenance_pref": {"low", "medium", "high"},
+    "activity_level": {"sedentary", "moderate", "active"},
+    "time_availability": {"low", "medium", "high"},
+    "experience_level": {"beginner", "intermediate", "experienced"},
+    "budget": {"low", "medium", "high"},
+    "work_schedule": {"away_all_day", "flexible", "home_based"},
+    "climate": {"tropical", "temperate", "cold"},
+}
+
+ENUM_SYNONYMS = {
+    "flat": "apartment",
+    "condo": "apartment",
+    "studio": "apartment",
+    "townhouse": "house",
+    "duplex": "house",
+    "cottage": "house",
+    "remote": "home_based",
+    "work_from_home": "home_based",
+    "office": "away_all_day",
+}
+
 OLLAMA_OPTIONS = {"temperature": 0, "num_predict": 512}
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
 
 
 class LLMExtractionError(Exception):
@@ -84,6 +110,7 @@ async def extract_traits_llm(prompt, timeout=15.0):
         "format": "json",
         "stream": False,
         "options": OLLAMA_OPTIONS,
+        "keep_alive": OLLAMA_KEEP_ALIVE,
     }
 
     try:
@@ -106,10 +133,19 @@ async def extract_traits_llm(prompt, timeout=15.0):
     for field in BOOL_FIELDS:
         data[field] = _coerce_bool(data.get(field))
     data["age"] = _coerce_int(data.get("age"))
+    for field, allowed in ENUM_FIELDS.items():
+        data[field] = _clean_enum(data.get(field), allowed)
     for field in SPECIES_FIELDS:
         data[field] = _clean_species_list(data.get(field))
 
     return data
+
+
+def _clean_enum(value, allowed):
+    if not isinstance(value, str):
+        return None
+    normalized = ENUM_SYNONYMS.get(value.strip().lower(), value.strip().lower())
+    return normalized if normalized in allowed else None
 
 
 def _coerce_bool(value):

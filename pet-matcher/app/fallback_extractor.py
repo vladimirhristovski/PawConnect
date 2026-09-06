@@ -41,6 +41,7 @@ _PREFER_CUE = (
     r"(?:want|wants|looking\s+for|would\s+like|prefer|hoping\s+for|set\s+on|"
     r"interested\s+in|only\s+want|would\s+love)"
 )
+_NEGATED_WANT = r"(?:don'?t|do\s+not|would\s+not|wouldn'?t|never)\s+want"
 
 DWELLING_PATTERNS = {
     "apartment": [r"apartment", r"\bflat\b", r"\bcondo\b", r"studio"],
@@ -114,10 +115,13 @@ def _extract_species_preferences(text):
     for code, keywords in SPECIES_KEYWORDS.items():
         alternation = "|".join(keywords)
         species = rf"(?:a\s+|an\s+|any\s+|some\s+)?(?:{alternation})"
-        if re.search(rf"{_EXCLUDE_CUE}\s+{species}", text, re.IGNORECASE):
-            excluded.append(code)
-        elif re.search(rf"{_PREFER_CUE}\s+{species}", text, re.IGNORECASE):
+        positive_want = re.search(rf"{_PREFER_CUE}\s+{species}", text, re.IGNORECASE)
+        negated_want = re.search(rf"{_NEGATED_WANT}\s+{species}", text, re.IGNORECASE)
+        rejects = re.search(rf"{_EXCLUDE_CUE}\s+{species}", text, re.IGNORECASE)
+        if positive_want and not negated_want:
             preferred.append(code)
+        elif rejects:
+            excluded.append(code)
     return preferred or None, excluded or None
 
 

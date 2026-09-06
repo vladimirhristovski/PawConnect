@@ -3,6 +3,7 @@ import {
   ElementRef,
   AfterViewInit,
   OnDestroy,
+  HostListener,
   input,
   output,
   signal,
@@ -47,7 +48,8 @@ export class MapPicker implements AfterViewInit, OnDestroy {
     }
     this.leaflet = L;
 
-    Object.assign(L.Icon.Default.prototype.options, {
+    delete (L.Icon.Default.prototype as { _getIconUrl?: unknown })._getIconUrl;
+    L.Icon.Default.mergeOptions({
       iconUrl: '/leaflet/marker-icon.png',
       iconRetinaUrl: '/leaflet/marker-icon-2x.png',
       shadowUrl: '/leaflet/marker-shadow.png',
@@ -70,7 +72,7 @@ export class MapPicker implements AfterViewInit, OnDestroy {
     } else if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (pos) => this.map?.setView([pos.coords.latitude, pos.coords.longitude], PICKED_ZOOM),
-        () => {},
+        undefined,
         { timeout: 5000 },
       );
     }
@@ -89,8 +91,13 @@ export class MapPicker implements AfterViewInit, OnDestroy {
     if (coords) this.confirmed.emit(coords);
   }
 
+  @HostListener('document:keydown.escape')
   close(): void {
     this.cancelled.emit();
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.close();
   }
 
   private placeMarker(coords: Coordinates): void {

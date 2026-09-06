@@ -1,7 +1,7 @@
 import unittest
 
 from app.fallback_extractor import extract_traits_fallback, merge_species_preferences
-from app.llm_extractor import _clean_species_list, _coerce_bool, _coerce_int
+from app.llm_extractor import _clean_enum, _clean_species_list, _coerce_bool, _coerce_int
 from app.knowledge_base import PETS
 from app.scorer import rank_pets, select_candidates
 
@@ -20,6 +20,11 @@ class FallbackSpeciesExtraction(unittest.TestCase):
     def test_looking_for_a_cat_is_a_preference(self):
         traits = extract_traits_fallback("I'm looking for a cat, ideally a quiet one")
         self.assertEqual(traits["preferred_species"], ["CAT"])
+        self.assertIsNone(traits["excluded_species"])
+
+    def test_want_a_dog_but_not_a_puppy_keeps_the_preference(self):
+        traits = extract_traits_fallback("I want a dog but definitely not a puppy")
+        self.assertEqual(traits["preferred_species"], ["DOG"])
         self.assertIsNone(traits["excluded_species"])
 
     def test_owning_a_dog_is_not_an_exclusion(self):
@@ -59,6 +64,15 @@ class LlmNormalisation(unittest.TestCase):
         self.assertEqual(_coerce_int(29), 29)
         self.assertIsNone(_coerce_int("older"))
         self.assertIsNone(_coerce_int(True))
+
+    def test_clean_enum(self):
+        dwelling = {"apartment", "house"}
+        self.assertEqual(_clean_enum("apartment", dwelling), "apartment")
+        self.assertEqual(_clean_enum("Flat", dwelling), "apartment")
+        self.assertEqual(_clean_enum("townhouse", dwelling), "house")
+        self.assertIsNone(_clean_enum("mansion", dwelling))
+        self.assertIsNone(_clean_enum(None, dwelling))
+        self.assertIsNone(_clean_enum(3, dwelling))
 
 
 class SpeciesReconciliation(unittest.TestCase):

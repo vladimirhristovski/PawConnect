@@ -79,6 +79,10 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.business-card:hover img {
+  transform: scale(1.04);
 }
 .business-card .card-body {
   padding: 0.9rem 1.1rem 1.15rem;

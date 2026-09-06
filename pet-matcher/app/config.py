@@ -5,8 +5,8 @@ class Settings(BaseSettings):
 
     # Ollama config
     ollama_host: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:1.5b"
-    ollama_timeout: float = 60.0
+    ollama_model: str = "llama3.1:8b"
+    ollama_timeout: float = 120.0
     
     # App config
     app_title: str = "PawConnect Pet Matcher API"

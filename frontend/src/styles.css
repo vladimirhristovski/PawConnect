@@ -259,6 +259,12 @@ button.danger:hover,
   text-decoration: underline;
 }
 
+:where(a, button, .button, [tabindex]):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: var(--r-control);
+}
+
 .badge {
   display: inline-block;
   padding: 0.2rem 0.7rem;
@@ -318,6 +324,12 @@ button.danger:hover,
 .table td {
   padding: 0.75rem 0.9rem;
   border-bottom: 1px solid var(--line);
+}
+.table tbody tr {
+  transition: background 0.12s;
+}
+.table tbody tr:hover {
+  background: var(--cream);
 }
 .table tr:last-child td {
   border-bottom: none;

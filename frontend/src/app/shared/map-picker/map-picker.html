@@ -1,5 +1,11 @@
-<div class="map-picker-backdrop" (click)="close()">
-  <div class="map-picker-panel card" (click)="$event.stopPropagation()">
+<div
+  class="map-picker-backdrop"
+  role="presentation"
+  tabindex="-1"
+  (click)="onBackdropClick($event)"
+  (keydown.escape)="close()"
+>
+  <div class="map-picker-panel card">
     <div class="map-picker-header">
       <h3>Pick a location</h3>
       <button type="button" class="icon-btn" (click)="close()" aria-label="Close map picker">
